@@ -7,7 +7,7 @@ import { db } from '@/firebase';
 import { MAIN_SITE } from '@/lib/api';
 import { creatures, looks } from '@/lib/art';
 import { badges, dayKey, level } from '@/lib/progress';
-import { navItems, sections, taskKinds, tasks } from '@/lib/tasks';
+import { adminItem, navItems, sections, taskKinds, tasks } from '@/lib/tasks';
 import { useStudio } from './studio';
 import { Award, Bird, Icon, Portrait } from './ui';
 
@@ -59,7 +59,8 @@ export function Search() {
 }
 
 export function More() {
-  return <div className="more-grid">{navItems.filter(n => !['home', 'practice', 'mocks', 'progress'].includes(n.id)).map(n => (
+  const { staff } = useStudio();
+  return <div className="more-grid">{[...navItems, ...(staff ? [adminItem] : [])].filter(n => !['home', 'practice', 'mocks', 'progress'].includes(n.id)).map(n => (
     <Link className="more-item" key={n.id} href={n.href}><Icon name={n.icon} />{n.name}</Link>
   ))}</div>;
 }

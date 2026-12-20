@@ -25,6 +25,9 @@ function load(type: string) {
   return list;
 }
 
+/** After staff publish, hide or edit: load this type again. */
+export const forget = (type: string) => cache.delete(type);
+
 export function useQuestions(type: string) {
   const [list, setList] = useState<Question[] | null>(null), [error, setError] = useState('');
   const reload = useCallback(() => { setError(''); load(type).then(setList, e => setError(e.message)); }, [type]);

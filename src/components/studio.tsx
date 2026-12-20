@@ -11,7 +11,7 @@ import type { StudioState } from '@/lib/progress';
 import { Icon, Loading } from './ui';
 
 interface Studio {
-  user: User; name: string; target: number; exam: string; pte: StudioState; isNew: boolean; credits: Balance[];
+  user: User; name: string; target: number; exam: string; pte: StudioState; isNew: boolean; staff: boolean; credits: Balance[];
   /** Save preferences to the student's account, so every device sees them. */
   save: (account: { displayName?: string; targetScore?: number; examDate?: string | null }, pte?: Partial<StudioState>) => Promise<boolean>;
   open: (title: string, body: React.ReactNode) => void;
@@ -67,7 +67,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [pte.motionOff, pte.contrast]);
 
   const value = useMemo<Studio | null>(() => user && account && {
-    user, pte, isNew: !account.pteStudio, credits: balances(account),
+    user, pte, isNew: !account.pteStudio, staff: ['admin', 'developer', 'teacher'].includes(String(account.role)), credits: balances(account),
     name: String(account.displayName || user.displayName || user.email?.split('@')[0] || 'Student'),
     target: Number(account.targetScore) || 79, exam: asDay(account.examDate),
     save: async (fields, state = {}) => {

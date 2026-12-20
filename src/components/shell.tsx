@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/firebase';
-import { navItems } from '@/lib/tasks';
+import { adminItem, navItems as studentItems } from '@/lib/tasks';
 import { Characters, More, News, Onboarding, PickSession, Search } from './dialogs';
 import { useStudio } from './studio';
 import { Icon, LivePip, Logo, NavArt, Portrait } from './ui';
@@ -13,7 +13,8 @@ import { Icon, LivePip, Logo, NavArt, Portrait } from './ui';
 const PHONE_TABS: Record<string, string> = { home: 'Home', practice: 'Practice', mocks: 'Mocks', progress: 'Progress' };
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { user, name, pte, credits, isNew, open } = useStudio();
+  const { user, name, pte, credits, isNew, staff, open } = useStudio();
+  const navItems = staff ? [...studentItems, adminItem] : studentItems;
   const path = usePathname();
   const here = navItems.find(n => n.href !== '/' && path.startsWith(n.href)) ?? navItems[0];
   const ai = credits[0];
@@ -30,7 +31,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => removeEventListener('keydown', onKey);
   }, [open]);
 
-  const navLink = (n: (typeof navItems)[number], phone = false) => (
+  const navLink = (n: (typeof studentItems)[number], phone = false) => (
     <Link href={n.href} title={n.name} className={`${phone ? '' : 'nav-item '}${here === n ? 'active' : ''}`} aria-current={here === n ? 'page' : undefined}><NavArt icon={n.icon} paint={n.paint} /><span>{phone ? PHONE_TABS[n.id] : n.name}</span></Link>
   );
 

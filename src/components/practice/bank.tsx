@@ -38,7 +38,7 @@ export function Bank({ task }: { task: Task }) {
           <div className="list-labels" aria-hidden="true"><span /><span>Question</span><span>Status</span><span>Latest score</span><span /></div>
           {rows.slice(start, start + SIZE).map(r => { const on = saved.includes(r.key); return <div className="question-row" key={r.key}>
             <button className={`bookmark-button ${on ? 'saved' : ''}`} aria-pressed={on} aria-label={`Save ${r.name}`} onClick={() => void toggle(r.key)}><Icon name="bookmark" /></button>
-            <Link className="question-name" href={questionHref(task, r.q.id)}><strong>{r.name}</strong><small>#{String(r.n).padStart(3, '0')}{isPrediction(r.q) ? ' · Prediction' : ''}{r.score !== undefined ? ` · Practised, ${r.score}/90` : ''}</small></Link>
+            <Link className="question-name" href={questionHref(task, r.q.id)}><strong>{r.name}</strong><small>#{String(r.n).padStart(3, '0')}{isPrediction(r.q) ? ` · ${r.q.title?.startsWith('Prediction') && r.q.title !== r.name ? r.q.title : 'Prediction'}` : ''}{r.score !== undefined ? ` · Practised, ${r.score}/90` : ''}</small></Link>
             <span className={`status-pill ${r.score !== undefined ? 'done' : ''}`}>{r.score !== undefined ? 'Practised' : 'Not tried'}</span><span className="question-score muted">{r.score !== undefined ? `${r.score}/90` : '—'}</span>
             <Link className="button small secondary" href={questionHref(task, r.q.id)} aria-label={`Practise ${r.name}`}>Practise</Link></div>; })}
           {!rows.length && <div className="empty-state"><h3>No questions here yet</h3><p>Save a question using its bookmark, or try another filter.</p></div>}

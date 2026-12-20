@@ -47,6 +47,9 @@ export const navItems: { id: string; href: string; name: string; icon: IconName;
   { id: 'settings', href: '/settings', name: 'Settings', icon: 'settings', paint: '#ada4ff' },
 ];
 
+/** Shown to staff only. The server checks the role again for every request. */
+export const adminItem: (typeof navItems)[number] = { id: 'admin', href: '/admin', name: 'Question admin', icon: 'folder', paint: '#ffb199' };
+
 /** Task id -> skill, for badges. */
 export const taskKinds: Record<string, string> = Object.fromEntries(tasks.map(x => [x.id, x.section]));
 /** Mocks name some tasks by their question bank type, some by their page id. */

@@ -5,7 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { firebaseConfig } from '@/firebase/config';
 
-const app = () => getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_ADMIN_CONFIG!)), projectId: firebaseConfig.projectId });
+export const app = () => getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_ADMIN_CONFIG!)), projectId: firebaseConfig.projectId });
 /** Students' saved results. The browser has no direct access: everything goes through this server. */
 export const savedResults = () => getFirestore(app()).collection('pte_saved_results');
 export const savedAudio = (id: string) => getStorage(app()).bucket(firebaseConfig.storageBucket).file(`pte-saved/${id}`);
