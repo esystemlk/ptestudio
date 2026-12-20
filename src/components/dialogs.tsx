@@ -7,17 +7,18 @@ import { db } from '@/firebase';
 import { MAIN_SITE } from '@/lib/api';
 import { creatures, looks } from '@/lib/art';
 import { badges, dayKey, level } from '@/lib/progress';
-import { navItems, sections, tasks } from '@/lib/tasks';
+import { navItems, sections, taskKinds, tasks } from '@/lib/tasks';
 import { useStudio } from './studio';
 import { Award, Bird, Icon, Portrait } from './ui';
 
 export function Achievements() {
-  const { pte } = useStudio();
+  const { pte } = useStudio(), list = badges(pte, taskKinds);
   return <>
     <div className="level"><Award n={6} /> Level {level(pte)} · {pte.xp ?? 0} XP</div>
     <p>Earn 10 XP per new question each day and 20 extra for each daily mission. Every 100 XP earns a level.</p>
-    {badges(pte, tasks.filter(t => t.section === 'speaking').map(t => t.id)).map((b, i) => (
-      <div className={`ribbon ${b.won ? 'won' : ''}`} key={b.name}><Award n={i + 1} /><div><b>{b.name}</b><br />{b.how}</div><small>{b.won ? 'Earned' : 'Locked'}</small></div>
+    <p><b>{list.filter(b => b.won).length} of {list.length} badges earned.</b> Tap a badge to start its task.</p>
+    {list.map(b => (
+      <Link className={`ribbon ${b.won ? 'won' : ''}`} href={b.href} key={b.name}><Award n={b.art} /><div><b>{b.name}</b><br />{b.how}{!b.won && <progress max={b.goal} value={b.have} aria-label={`${b.name} progress`} />}</div><small>{b.won ? 'Earned' : `${b.have}/${b.goal}`}</small></Link>
     ))}
   </>;
 }

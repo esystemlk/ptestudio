@@ -44,3 +44,15 @@ export function label(t: Task, q: Question, n: number): string {
   return text ? text.replace(/\{(\d+|BLANK)\}/g, '___') : `${t.id === 'describe-image' ? 'Image' : 'Question'} ${q.title || n}`;
 }
 export const isPrediction = (q: Question) => q.group === 'prediction' || !!q.prediction;
+
+export const numbered = (list: string[]) => list.map((x, i) => `${i + 1}. ${x || '(empty)'}`).join('\n');
+/** The whole question and its right answer as plain text, for saved results. */
+export function inWords(t: Task, q: Question): { question: string; right: string } {
+  const gap = (s = '') => s.replace(/\{(\d+|BLANK)\}/g, '____');
+  const options = (q.options ?? q.summaries?.map(s => s.text) ?? []).map(o => `- ${o}`).join('\n');
+  const body = isAudio(t) ? `Recording: ${script(t, q)}` : q.topic ?? q.situation ?? q.passage ?? q.text ?? q.describe ?? '';
+  const right = t.id === 'write-from-dictation' ? q.text
+    : q.blanks ? numbered(q.blanks.map(b => b.correctAnswer)) : q.correctWords ? numbered(q.correctWords) : q.paragraphs ? numbered(q.paragraphs)
+      : q.incorrectWords?.join(', ') ?? q.correctAnswers?.join('\n') ?? q.summaries?.find(s => s.id === q.correctSummaryId)?.text ?? q.correctAnswer ?? q.answer;
+  return { question: [gap(body), t.id === 'answer-short-question' ? '' : q.question, options, t.id === 'reorder-paragraphs' ? 'Put the paragraphs in the right order.' : ''].filter(Boolean).join('\n\n'), right: String(right ?? '') };
+}

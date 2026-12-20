@@ -1,5 +1,6 @@
 // Marking for the auto-checked tasks, with PTE's partial credit. No AI and no credits.
-export interface Mark { got: number; of: number }
+/** said: the student's answer in words, for saved results. */
+export interface Mark { got: number; of: number; said?: string }
 export const score90 = (m: Mark) => (m.of ? Math.round((m.got / m.of) * 90) : 0);
 
 /** +1 for each right choice, -1 for each wrong one, never below 0. Single choice is the same with one answer. */

@@ -65,7 +65,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
   return (
     <main className="entry-page">
       <div id="entry">
-        <section className="cover"><strong className="cover-brand"><Logo /><span>PTE Studio</span></strong>
+        <section className="cover"><strong className="cover-brand"><Logo /></strong>
           <div><h2>Meet Pip,<br /><span>your study guide.</span></h2>
             <p>Practise all 22 question types, write essays and rehearse test day in one place.</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}

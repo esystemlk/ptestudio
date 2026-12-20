@@ -9,16 +9,18 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+async function send(url: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<Response> {
   const json = body !== undefined && !(body instanceof FormData);
   const token = await auth.currentUser?.getIdToken();
   if (!token) throw new Error('Please sign in again.');
-  const res = await fetch(MAIN_SITE + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { Authorization: `Bearer ${token}`, ...(json ? { 'Content-Type': 'application/json' } : {}) },
+  const res = await fetch(url, {
+    method, headers: { Authorization: `Bearer ${token}`, ...(json ? { 'Content-Type': 'application/json' } : {}) },
     body: json ? JSON.stringify(body) : (body as FormData | undefined),
   }).catch(() => { throw new Error('No connection. Check your internet and try again.'); });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError((data as { error?: string }).error || 'Something went wrong. Please try again.', res.status);
-  return data as T;
+  if (!res.ok) throw new ApiError(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Something went wrong. Please try again.', res.status);
+  return res;
 }
+export const api = async <T>(path: string, body?: unknown, method?: string) => (await send(MAIN_SITE + path, body, method)).json() as Promise<T>;
+export const apiFile = async (path: string) => (await send(MAIN_SITE + path)).blob();
+/** The Studio's own server: saved results. */
+export const studioApi = async <T>(path: string, body?: unknown, method?: string) => (await send(path, body, method)).json() as Promise<T>;

@@ -46,3 +46,8 @@ export const navItems: { id: string; href: string; name: string; icon: IconName;
   { id: 'guide', href: '/guide', name: 'Getting started', icon: 'help', paint: '#ff98a2' },
   { id: 'settings', href: '/settings', name: 'Settings', icon: 'settings', paint: '#ada4ff' },
 ];
+
+/** Task id -> skill, for badges. */
+export const taskKinds: Record<string, string> = Object.fromEntries(tasks.map(x => [x.id, x.section]));
+/** Mocks name some tasks by their question bank type, some by their page id. */
+export const findTask = (type: string) => tasks.find(x => x.type === type || x.id === type);

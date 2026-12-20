@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { markBlanks, markChoices, markOrder, wrongWords, type Mark } from '@/lib/mark';
-import { script, type Question } from '@/lib/questions';
+import { numbered, script, type Question } from '@/lib/questions';
 import type { Task } from '@/lib/tasks';
 
 /** graded: show the right answers and stop editing. onMark gets null until there is an answer to check. */
@@ -15,9 +15,9 @@ export function AutoAnswer(p: Props) {
   return <Choice {...p} />;
 }
 
-function useMark(onMark: Props['onMark'], answered: boolean, make: () => Mark, deps: unknown[]) {
+function useMark(onMark: Props['onMark'], answered: boolean, make: () => Mark, said: () => string, deps: unknown[]) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => onMark(answered ? make() : null), [onMark, ...deps]);
+  useEffect(() => onMark(answered ? { ...make(), said: said() } : null), [onMark, ...deps]);
 }
 const Fixed = ({ ok, answer }: { ok: boolean; answer: string }) => (ok ? null : <ins className="fixed"> {answer} </ins>);
 
@@ -26,7 +26,7 @@ function Choice({ q, task, graded, onMark }: Props) {
   const options = q.summaries ?? (q.options ?? []).map(o => ({ id: o, text: o }));
   const correct = q.correctAnswers ?? [q.correctSummaryId ?? q.correctAnswer ?? ''];
   const [picked, setPicked] = useState<string[]>([]);
-  useMark(onMark, picked.length > 0, () => markChoices(picked, correct), [picked]);
+  useMark(onMark, picked.length > 0, () => markChoices(picked, correct), () => options.filter(o => picked.includes(o.id)).map(o => o.text).join('\n'), [picked]);
   const ask = q.question ?? (task.id === 'highlight-correct-summary' ? 'Which summary matches the recording best?' : 'Which word or phrase completes the recording?');
   return <>
     {q.passage && <div className="passage">{q.passage}</div>}
@@ -45,7 +45,7 @@ function Blanks({ q, graded, onMark }: Props) {
   const correct = q.blanks?.map(b => b.correctAnswer) ?? q.correctWords ?? [];
   const parts = (q.blanks ? q.passage ?? '' : String(q.transcript)).split(q.blanks ? /\{\d+\}/ : '{BLANK}');
   const [vals, setVals] = useState<string[]>(() => correct.map(() => ''));
-  useMark(onMark, vals.some(v => v.trim()), () => markBlanks(vals, correct), [vals]);
+  useMark(onMark, vals.some(v => v.trim()), () => markBlanks(vals, correct), () => numbered(vals), [vals]);
   const set = (i: number, v: string) => setVals(vals.map((x, k) => (k === i ? v : x)));
   return <div className="passage">{parts.map((part, i) => {
     if (i >= correct.length) return <Fragment key={i}>{part}</Fragment>;
@@ -65,7 +65,7 @@ function WordBank({ q, graded, onMark }: Props) {
   const [words] = useState(() => shuffle([...correct, ...(q.extraWords ?? [])]));
   const [gaps, setGaps] = useState<(number | null)[]>(() => correct.map(() => null)); // index into words: the same word can appear twice
   const vals = gaps.map(g => (g === null ? '' : words[g]));
-  useMark(onMark, gaps.some(g => g !== null), () => markBlanks(vals, correct), [gaps]);
+  useMark(onMark, gaps.some(g => g !== null), () => markBlanks(vals, correct), () => numbered(vals), [gaps]);
   const put = (w: number, at = gaps.indexOf(null)) => { if (!graded && at >= 0 && words[w] !== undefined) setGaps(gaps.map((g, i) => (i === at ? w : g === w ? null : g))); };
   return <>
     <div className="passage">{parts.map((part, i) => {
@@ -83,7 +83,7 @@ function WordBank({ q, graded, onMark }: Props) {
 function Order({ q, graded, onMark }: Props) {
   const correct = useMemo(() => q.paragraphs ?? [], [q]);
   const [items, setItems] = useState(() => { const s = shuffle(correct); return s.length > 1 && s.every((x, i) => x === correct[i]) ? [...s.slice(1), s[0]] : s; });
-  useMark(onMark, true, () => markOrder(items, correct), [items]);
+  useMark(onMark, true, () => markOrder(items, correct), () => numbered(items), [items]);
   const move = (i: number, by: number) => { const a = [...items]; [a[i], a[i + by]] = [a[i + by], a[i]]; setItems(a); };
   return <><div>{items.map((text, i) => <div className={`reorder-item ${graded ? (correct[i] === text ? 'right' : 'wrong') : ''}`} key={text}><b>{i + 1}</b><span>{text}</span>
     {graded ? <small>Correct place: {correct.indexOf(text) + 1}</small> : <><button type="button" disabled={!i} aria-label={`Move paragraph ${i + 1} up`} onClick={() => move(i, -1)}>↑</button><button type="button" disabled={i === items.length - 1} aria-label={`Move paragraph ${i + 1} down`} onClick={() => move(i, 1)}>↓</button></>}</div>)}</div></>;
@@ -93,7 +93,7 @@ function Highlight({ task, q, graded, onMark }: Props) {
   const words = Array.isArray(q.transcript) ? q.transcript : [];
   const wrong = wrongWords(words, q.incorrectWords ?? [], script(task, q));
   const [picked, setPicked] = useState<number[]>([]);
-  useMark(onMark, picked.length > 0, () => markChoices(picked, wrong), [picked]);
+  useMark(onMark, picked.length > 0, () => markChoices(picked, wrong), () => [...picked].sort((a, b) => a - b).map(i => words[i]).join(', '), [picked]);
   return <div className="passage">{words.map((w, i) => {
     const on = picked.includes(i), target = wrong.includes(i);
     return <Fragment key={i}><button type="button" disabled={graded} className={`highlight-word ${graded ? (target ? 'right' : on ? 'wrong' : '') : on ? 'selected' : ''}`} aria-pressed={on} onClick={() => setPicked(on ? picked.filter(x => x !== i) : [...picked, i])}>{w}</button>{' '}</Fragment>;

@@ -42,13 +42,32 @@ export function earn(s: StudioState, key: string, now = new Date()): StudioState
   };
 }
 
-export function badges(s: StudioState, speakingTasks: string[]) {
-  const done = s.done ?? {}, sum = (ids: string[]) => ids.reduce((n, id) => n + (done[id] ?? 0), 0);
+export interface Badge { name: string; how: string; art: number; have: number; goal: number; won: boolean; href: string }
+/** Every badge, its task, and how far the student is. `kinds` maps a task id to its skill. */
+export function badges(s: StudioState, kinds: Record<string, string>): Badge[] {
+  const done = s.done ?? {}, n = (...ids: string[]) => ids.reduce((t, id) => t + (done[id] ?? 0), 0);
+  const skill = (k: string) => n(...Object.keys(kinds).filter(id => kinds[id] === k)), tried = Object.keys(kinds).filter(id => done[id]);
+  const row = (name: string, how: string, art: number, have: number, goal: number, href: string): Badge => ({ name, how, art, goal, href, have: Math.min(have, goal), won: have >= goal });
   return [
-    { name: 'Fresh Starter', how: 'Finish one question', won: sum(Object.keys(done)) > 0 },
-    { name: 'Speaking Star', how: 'Finish 3 speaking questions', won: sum(speakingTasks) >= 3 },
-    { name: 'Essay Expert', how: 'Finish 5 essays', won: (done['write-essay'] ?? 0) >= 5 },
-    { name: 'Seven-Day Champion', how: 'Practise 7 days in a row', won: (s.best ?? 0) >= 7 },
-    { name: 'Mock Test Master', how: 'Finish a full mock test', won: (s.mocks ?? 0) > 0 },
+    row('Fresh Starter', 'Finish one question', 1, n(...Object.keys(done)), 1, '/practice'),
+    row('Speaking Star', 'Finish 3 speaking questions', 2, skill('speaking'), 3, '/practice/read-aloud'),
+    row('Essay Expert', 'Finish 5 essays', 3, n('write-essay'), 5, '/practice/write-essay'),
+    row('Seven-Day Champion', 'Practise 7 days in a row', 0, s.best ?? 0, 7, '/practice'),
+    row('Mock Test Master', 'Finish a full mock test', 5, s.mocks ?? 0, 1, '/mocks'),
+    row('Good Habit', 'Practise 3 days in a row', 0, s.best ?? 0, 3, '/practice'),
+    row('All-Rounder', 'Practise all four skills', 4, new Set(tried.map(id => kinds[id])).size, 4, '/practice'),
+    row('Clear Voice', 'Finish 10 Read Aloud', 2, n('read-aloud'), 10, '/practice/read-aloud'),
+    row('Perfect Echo', 'Finish 15 Repeat Sentence', 2, n('repeat-sentence'), 15, '/practice/repeat-sentence'),
+    row('Picture Talker', 'Finish 5 Describe Image', 2, n('describe-image'), 5, '/practice/describe-image'),
+    row('Summary Pro', 'Finish 5 summaries', 3, n('summarize-written-text', 'summarize-spoken-text'), 5, '/practice/summarize-written-text'),
+    row('Reading Detective', 'Finish 15 reading questions', 4, skill('reading'), 15, '/practice/rw-fill-in-the-blanks'),
+    row('Word Catcher', 'Finish 20 Write from Dictation', 6, n('write-from-dictation'), 20, '/practice/write-from-dictation'),
+    row('Sharp Listener', 'Finish 15 listening questions', 6, skill('listening'), 15, '/practice/highlight-incorrect-words'),
+    row('Explorer', `Try all ${Object.keys(kinds).length} question types`, 1, tried.length, Object.keys(kinds).length, '/practice'),
+    row('High Scorer', 'Score 79 or more on 10 questions', 4, Object.values(s.scores ?? {}).filter(v => v >= 79).length, 10, '/practice'),
+    row('Essay Master', 'Finish 20 essays', 3, n('write-essay'), 20, '/practice/write-essay'),
+    row('Century Club', 'Finish 100 questions', 5, n(...Object.keys(done)), 100, '/practice'),
+    row('Thirty-Day Legend', 'Practise 30 days in a row', 0, s.best ?? 0, 30, '/practice'),
+    row('Test Day Ready', 'Finish 3 full mock tests', 5, s.mocks ?? 0, 3, '/mocks'),
   ];
 }

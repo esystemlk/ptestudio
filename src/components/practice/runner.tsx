@@ -5,9 +5,10 @@ import { api, ApiError } from '@/lib/api';
 import * as feedback from '@/lib/feedback';
 import { recordAttempt } from '@/lib/history';
 import { score90, type Mark } from '@/lib/mark';
-import { earn } from '@/lib/progress';
-import { isAudio, label, script, useQuestions, type Question } from '@/lib/questions';
-import { sections, type Task } from '@/lib/tasks';
+import { badges, earn } from '@/lib/progress';
+import type { Saved } from '@/lib/saved';
+import { inWords, isAudio, label, script, useQuestions, type Question } from '@/lib/questions';
+import { sections, taskKinds, type Task } from '@/lib/tasks';
 import { scoreWfd, type WfdResult } from '@/lib/wfd';
 import { useStudio } from '../studio';
 import { Icon } from '../ui';
@@ -15,6 +16,7 @@ import { AutoAnswer } from './answers';
 import { AudioControl, usePrompt } from './audio';
 import { questionHref, useSaved } from './bank';
 import { FeedbackPanel, Panel, Words } from './feedback';
+import { KeepResult } from './keep';
 import { Recorder, type Answer } from './recorder';
 
 /** Written answers. Outside min to max the real exam gives zero, so it is not sent (a credit would be wasted). */
@@ -62,6 +64,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   const [mark, setMark] = useState<Mark | null>(null), [answer, setAnswer] = useState<Answer | null>(null), [text, setText] = useState('');
   const [model, setModel] = useState(false), [busy, setBusy] = useState(false), [recording, setRecording] = useState(false), [focus, setFocus] = useState(false);
   const [problem, setProblem] = useState<{ text: string; credits: boolean } | null>(null);
+  const [keep, setKeep] = useState<{ data: Saved; audio?: Blob } | null>(null);
   const region = useRef<HTMLDivElement>(null), latest = useRef(pte), answerId = useRef(''), alive = useRef(true);
   latest.current = pte;
 
@@ -72,15 +75,22 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   // A written draft survives leaving the page, for example to buy credits.
   useEffect(() => { if (writing) try { setText(sessionStorage.getItem(draft) ?? ''); } catch { /* storage blocked */ } }, [writing, draft]);
   const write = (v: string) => { setText(v); if (writing) try { sessionStorage.setItem(draft, v); } catch { /* storage blocked */ } };
-  const newAnswer = (a: Answer | null) => { setAnswer(a); setProblem(null); answerId.current = a ? crypto.randomUUID() : ''; if (a) setDone(null); };
+  const newAnswer = (a: Answer | null) => { setAnswer(a); setProblem(null); answerId.current = a ? crypto.randomUUID() : ''; if (a) { setDone(null); setKeep(null); } };
 
-  const finish = async (result: Done, score: number) => {
-    if (alive.current) { setDone(result); prompt.stop(); }
+  const finish = async (result: Done, score: number, said = text.trim()) => {
+    if (alive.current) {
+      setDone(result); prompt.stop();
+      const f = result.kind === 'ai' ? result.f : null;
+      setKeep({ audio: mic ? answer?.blob : undefined, data: { task: task.id, title: task.name, ...inWords(task, q), answer: said, imageUrl: q.imageUrl ?? '', feedback: f,
+        score: f ? `${Math.round(f.score)}/${f.max}` : result.kind === 'auto' ? `${result.mark.got}/${result.mark.of}` : result.kind === 'words' ? `${result.r.correctWords}/${result.r.totalWords}` : '' } });
+    }
     const before = latest.current, s = earn(before, key);
     recordAttempt(user.uid, task, q.id, score);
     const ok = await save({}, { xp: s.xp, streak: s.streak, best: s.best, lastDay: s.lastDay, days: s.days, done: s.done, scores: { ...before.scores, [key]: score } });
     const xp = (s.xp ?? 0) - (before.xp ?? 0);
-    if (ok && xp) toast(`+${xp} XP. Nice work!`);
+    if (!ok) return;
+    const had = badges(before, taskKinds), won = badges({ ...s, scores: { ...before.scores, [key]: score } }, taskKinds).find((b, n) => b.won && !had[n].won);
+    if (won) toast(`New badge: ${won.name}!`); else if (xp) toast(`+${xp} XP. Nice work!`);
   };
 
   const markSpeaking = async (a: Answer): Promise<feedback.Feedback> => {
@@ -92,7 +102,9 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
     for (const [k, v] of Object.entries({ id: answerId.current, source: a.source, taskType: task.type, title: task.name, questionId: q.id, questionLabel: label(task, q, n), promptText })) form.set(k, v);
     form.set('audio', a.blob, 'answer');
     await api('/api/speaking-recordings', form); // the same id on a retry: saved once and charged once
-    return feedback.speaking((await api<{ score: unknown }>(`/api/speaking-recordings/${answerId.current}/score`, {})).score, expected);
+    const marked = await api<{ score: unknown }>(`/api/speaking-recordings/${answerId.current}/score`, {});
+    void api(`/api/speaking-recordings/${answerId.current}`, undefined, 'DELETE').catch(() => {}); // only kept if the student saves the result
+    return feedback.speaking(marked.score, expected);
   };
   const markWriting = async (): Promise<feedback.Feedback> => {
     if (task.id === 'write-essay') return feedback.essay(await api(writing.path, { topic: q.topic, essay: text.trim(), wordCount: words(text), requestModelEssay: model, targetScore: target }));
@@ -100,13 +112,13 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   };
 
   const check = async () => {
-    setProblem(null);
+    setProblem(null); setKeep(null);
     if (dictation) {
       if (!text.trim()) return toast('Type what you heard first.');
       const r = scoreWfd(String(q.text), text);
       return void finish({ kind: 'words', r }, r.pteScore);
     }
-    if (!task.ai) return mark ? void finish({ kind: 'auto', mark }, score90(mark)) : toast('Choose an answer first.');
+    if (!task.ai) return mark ? void finish({ kind: 'auto', mark }, score90(mark), mark.said) : toast('Choose an answer first.');
     if (mic && !answer) return toast('Record or upload an answer first.');
     if (writing) {
       const count = words(text);
@@ -123,7 +135,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
       setProblem({ text: (e as Error).message, credits: e instanceof ApiError && e.status === 402 });
     } finally { if (alive.current) setBusy(false); }
   };
-  const again = () => { setAttempt(a => a + 1); setDone(null); setMark(null); setAnswer(null); setProblem(null); setSeconds(0); if (dictation) setText(''); };
+  const again = () => { setAttempt(a => a + 1); setDone(null); setKeep(null); setMark(null); setAnswer(null); setProblem(null); setSeconds(0); if (dictation) setText(''); };
 
   const section = sections.find(s => s.id === task.section)!, graded = !!done;
   const pools = credits.filter(c => ['ai', mic ? 'speaking' : writing?.pool].includes(c.id)), left = pools.reduce((t, c) => t + c.paid, 0);
@@ -156,6 +168,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
           {done?.kind === 'words' && <Panel good={done.r.accuracy >= 90} title={done.r.accuracy === 100 ? 'Every word is right!' : 'Look at the marked words.'} score={`${done.r.correctWords}/${done.r.totalWords}`}><Words list={done.r.analysis} /></Panel>}
           {done?.kind === 'peek' && <Panel good={false} title="Here is the answer. Try it yourself next time.">{dictation && <p className="note-text">{q.text}</p>}</Panel>}
           {graded && audio && !dictation && <details className="script"><summary>What the recording says</summary><p>{script(task, q)}{task.id === 'select-missing-word' ? ` ${q.correctAnswer}.` : ''}</p></details>}
+          {keep && <KeepResult key={keep.data.answer + attempt} {...keep} />}
         </div>
 
         <div className="practice-actions">

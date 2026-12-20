@@ -99,7 +99,7 @@ export function Recorder({ task, prompt, answer, onAnswer, onBusy, disabled }: {
 }
 
 /** Tells the student if they are too quiet or too loud. A help only: recording works without it. */
-function meter(stream: MediaStream, say: (s: string) => void) {
+export function meter(stream: MediaStream, say: (s: string) => void) {
   try {
     const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 1024;
     ctx.createMediaStreamSource(stream).connect(an);

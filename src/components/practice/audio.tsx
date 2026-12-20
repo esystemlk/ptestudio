@@ -6,7 +6,7 @@ import { speechParts } from '@/lib/speech';
 import type { Task } from '@/lib/tasks';
 import { Icon } from '../ui';
 
-const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+export const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 type State = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
 
 /** Plays a question's recording: the uploaded file, or the smartlabs.lk voice, or the browser's own voice as a last resort. */
@@ -53,9 +53,9 @@ export function usePrompt(task: Task, q: Question) {
         }
       }
       if (!live()) return false;
-      if (task.id === 'select-missing-word') await beep();
+      setProgress(1); await beep(audio);
       if (!live()) return false;
-      setState('idle'); setProgress(1); setPlayed(true);
+      setState('idle'); setPlayed(true);
       return true;
     } catch { if (live()) setState('failed'); return false; }
   }, [task, q]);
@@ -70,14 +70,19 @@ export function usePrompt(task: Task, q: Question) {
 }
 export type Prompt = ReturnType<typeof usePrompt>;
 
-function beep() {
+let tone = '';
+/** The short beep that tells the student a recording has ended. It uses the player that just finished, because iPhones block sound from a new one. */
+export function beep(player: HTMLAudioElement) {
+  if (!tone) {
+    const rate = 8000, n = 2800, header = new DataView(new ArrayBuffer(44)), text = (at: number, s: string) => [...s].forEach((c, i) => header.setUint8(at + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); header.setUint32(4, 36 + n, true); text(8, 'WAVEfmt '); header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
+    header.setUint32(24, rate, true); header.setUint32(28, rate, true); header.setUint16(32, 1, true); header.setUint16(34, 8, true); text(36, 'data'); header.setUint32(40, n, true);
+    const wave = Array.from({ length: n }, (_, i) => 128 + Math.round(40 * Math.min(1, i / 80, (n - i) / 80) * Math.sin((2 * Math.PI * 880 * i) / rate))); // soft edges, so it does not click
+    tone = `data:audio/wav;base64,${btoa(String.fromCharCode(...new Uint8Array(header.buffer), ...wave))}`;
+  }
   return new Promise<void>(resolve => {
-    try {
-      const ctx = new AudioContext(), o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = 880; g.gain.value = 0.15; o.connect(g).connect(ctx.destination);
-      o.onended = () => { void ctx.close(); resolve(); }; o.start(); o.stop(ctx.currentTime + 0.6);
-      setTimeout(resolve, 900);
-    } catch { resolve(); }
+    player.ontimeupdate = null; player.onended = player.onerror = () => resolve(); setTimeout(resolve, 900); // a beep that cannot play never holds up the question
+    player.src = tone; player.play().catch(() => resolve());
   });
 }
 
