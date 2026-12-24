@@ -39,7 +39,6 @@ export const navItems: { id: string; href: string; name: string; icon: IconName;
   { id: 'practice', href: '/practice', name: 'Practice', icon: 'grid', paint: '#ff94c9' },
   { id: 'mocks', href: '/mocks', name: 'Mock tests', icon: 'mock', paint: '#ffa94a' },
   { id: 'tools', href: '/tools', name: 'Study tools', icon: 'sparkles', paint: '#ffdb44' },
-  { id: 'courses', href: '/courses', name: 'Recorded courses', icon: 'video', paint: '#bca2ff' },
   { id: 'library', href: '/library', name: 'My library', icon: 'folder', paint: '#60ecc1' },
   { id: 'progress', href: '/progress', name: 'My progress', icon: 'chart', paint: '#71ccff' },
   { id: 'credits', href: '/credits', name: 'Credits & plans', icon: 'wallet', paint: '#ffcd50' },

@@ -89,3 +89,5 @@ a.skill-card{color:inherit;text-decoration:none}.skill-card strong span{float:ri
 .question-preview{border:1px dashed #a9b7e6;border-radius:14px;padding:18px;margin-top:18px}.modal .question-preview{border:0;padding:0}.question-preview h3{font-size:15px;margin:0 0 12px}.question-preview>.button{margin-top:16px}
 .upload-report{margin-top:16px;font-size:14px}.upload-report ul{max-height:260px;overflow:auto;padding-left:18px}.upload-report li{margin:6px 0}.file-button{position:relative;overflow:hidden}.file-button input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 @media(max-width:760px){.admin-row{flex-wrap:wrap;padding:14px}.admin-row>div:not(.row-actions){flex:1 1 60%}.admin-row .row-actions{width:100%;justify-content:flex-end}.admin-log small{float:none;display:block}.two-fields{grid-template-columns:1fr}}
+
+.reading-item{margin:18px 0}

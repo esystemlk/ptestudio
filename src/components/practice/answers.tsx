@@ -51,7 +51,7 @@ function Blanks({ q, graded, onMark }: Props) {
     if (i >= correct.length) return <Fragment key={i}>{part}</Fragment>;
     const ok = markBlanks([vals[i]], [correct[i]]).got === 1, props = { className: `inline-select ${graded ? (ok ? 'right' : 'wrong') : ''}`, 'aria-label': `Gap ${i + 1}`, value: vals[i], disabled: graded };
     return <Fragment key={i}>{part}{q.blanks
-      ? <select {...props} onChange={e => set(i, e.target.value)}><option value="">Select</option>{q.blanks[i].options.map(o => <option key={o}>{o}</option>)}</select>
+      ? <select {...props} onChange={e => set(i, e.target.value)}><option value="">Select</option>{[...q.blanks[i].options].sort((a, b) => a.localeCompare(b)).map(o => <option key={o}>{o}</option>)}</select>
       : <input {...props} autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={e => set(i, e.target.value)} />}
       {graded && <Fixed ok={ok} answer={correct[i]} />}</Fragment>;
   })}</div>;

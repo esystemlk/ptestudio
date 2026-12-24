@@ -9,6 +9,10 @@ export function markChoices<T>(picked: T[], correct: T[]): Mark {
   return { got: Math.max(0, good - (picked.length - good)), of: correct.length };
 }
 
+/** A whole test. A question left empty still counts its marks. */
+export const total = (items: { q: { blanks?: unknown[]; correctWords?: unknown[]; paragraphs?: unknown[] }; mark?: Mark | null }[]): Mark =>
+  items.reduce((t, { q, mark }) => ({ got: t.got + (mark?.got ?? 0), of: t.of + (mark?.of ?? q.blanks?.length ?? q.correctWords?.length ?? Math.max(0, (q.paragraphs?.length ?? 0) - 1)) }), { got: 0, of: 0 });
+
 const same = (a = '', b = '') => a.trim().toLowerCase() === b.trim().toLowerCase();
 export const markBlanks = (given: string[], correct: string[]): Mark => ({ got: correct.filter((c, i) => same(given[i], c)).length, of: correct.length });
 

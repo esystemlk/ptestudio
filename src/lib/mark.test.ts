@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { markBlanks, markChoices, markOrder, score90, wrongWords } from './mark.ts';
+import { markBlanks, markChoices, markOrder, score90, total, wrongWords } from './mark.ts';
 import { speechParts } from './speech.ts';
 import { scoreWfd } from './wfd.ts';
 
@@ -26,4 +26,8 @@ test('long recordings are read in full', () => {
   assert.equal(parts.map(p => p.text).join(' '), text);
   assert.deepEqual(speechParts('Speaker A: Hello.\nSpeaker B: Hi. Speaker A: Bye.', true).map(p => [p.text, p.voice]), [['Hello.', 'en-US-Neural2-F'], ['Hi.', 'en-US-Neural2-D'], ['Bye.', 'en-US-Neural2-F']]);
   assert.equal(speechParts('Note: this stays.')[0].text, 'Note: this stays.');
+});
+
+test('a whole test counts empty questions as lost marks', () => {
+  assert.deepEqual(total([{ q: { blanks: [1, 2] }, mark: { got: 1, of: 2 } }, { q: { paragraphs: [1, 2, 3] }, mark: null }, { q: { correctWords: [1] } }]), { got: 1, of: 5 });
 });

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Attempts } from '@/components/mock/attempts';
 import { useStudio } from '@/components/studio';
 import { Heading, Icon } from '@/components/ui';
-import { api, MAIN_SITE } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useAttempts } from '@/lib/attempts';
 
 interface Writing { id: string; title: string; description: string; totalQuestions: number; totalSeconds: number }
@@ -24,7 +24,7 @@ export default function Mocks() {
       <div className="mock-details"><span><Icon name="clock" /> About 2 hours 40 minutes</span><span>66 questions</span></div><Link className={`button ${no === '1' ? '' : 'secondary'}`} href={`/mocks/full/${no}`}>{open(`/mocks/full/${no}`) ? 'Continue' : 'View test details'}</Link></article>)}</div>}
     {tab === 'section' && <>{error && <div className="notice problem" role="alert"><span>{error}</span></div>}
       <div className="card-grid">{list?.map(m => <article className="panel mock-card writing" key={m.id}><span className="skill-icon"><Icon name="pen" /></span><span className="eyebrow">FOCUS ON WRITING</span><h3>{m.title}</h3><p>{m.description || 'Summaries, an essay and dictation, marked by AI.'}</p><div className="mock-details"><span><Icon name="clock" /> {Math.round(m.totalSeconds / 60)} minutes</span><span>{m.totalQuestions} questions</span></div><Link className="button" href={`/mocks/writing/${encodeURIComponent(m.id)}`}>{open(`/mocks/writing/${encodeURIComponent(m.id)}`) ? 'Continue' : 'View test details'}</Link></article>)}
-        {['1', '2'].map(no => <article className="panel mock-card reading" key={no}><span className="skill-icon"><Icon name="book" /></span><span className="eyebrow">FOCUS ON READING</span><h3>Reading test {no}</h3><p>A free reading test. It opens on smartlabs.lk with this same account.</p><a className="button secondary" href={`${MAIN_SITE}/mock-tests/pte/test-${no}`} target="_blank" rel="noreferrer">Open reading test</a></article>)}</div>
+        {['1', '2'].map(no => <article className="panel mock-card reading" key={no}><span className="skill-icon"><Icon name="book" /></span><span className="eyebrow">FOCUS ON READING</span><h3>Reading test {no}</h3><p>Fill the gaps and put paragraphs in order. Free, with no clock.</p><Link className="button secondary" href={`/mocks/reading/${no}`}>Open reading test</Link></article>)}</div>
       {!list && !error && <p role="status">Loading writing tests…</p>}</>}
-    <div className="notice"><Icon name="help" />Full mocks and writing tests use 1 mock credit each. Scores are SmartLabs practice estimates, not official Pearson scores.</div></div>;
+    <div className="notice"><Icon name="help" />Full mocks and writing tests use 1 mock credit each. Reading tests are free. Scores are SmartLabs practice estimates, not official Pearson scores.</div></div>;
 }

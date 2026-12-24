@@ -6,7 +6,7 @@ import { MAIN_SITE } from '@/lib/api';
 export const metadata = { title: 'Study tools' };
 const tools: [title: string, text: string, icon: IconName, skill: string, href: string, button: string][] = [
   ['Writing tests', 'Timed writing tests, separate from the full mocks.', 'pen', 'writing', '/mocks', 'See writing tests'],
-  ['Reading tests', 'Two free reading tests on smartlabs.lk.', 'book', 'reading', `${MAIN_SITE}/mock-tests/pte/test-1`, 'Open reading test 1'],
+  ['Reading tests', 'Two free reading tests, checked at once.', 'book', 'reading', '/mocks/reading/1', 'Open reading test 1'],
   ['Know the PTE format', 'The four skills, the question types and how test day works.', 'mock', 'speaking', `${MAIN_SITE}/pte-exam-guide`, 'Open the exam guide'],
   ['Study plan', 'Plan your weeks before the exam.', 'target', 'listening', `${MAIN_SITE}/study-plan`, 'Open the study plan'],
   ['Study resources', 'Notes and downloads from SmartLabs.', 'document', 'writing', `${MAIN_SITE}/resources`, 'Open resources'],

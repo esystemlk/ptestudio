@@ -40,7 +40,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <aside className="sidebar" aria-label="Main navigation">
       <Link className="brand" href="/" aria-label="SmartLabs PTE Studio home"><Logo /><small>PTE STUDIO</small></Link>
       <div className="workspace-label">YOUR STUDY SPACE</div>
-      <nav>{navItems.map((n, i) => <div key={n.id}>{i === 7 && <div className="nav-separator" />}{navLink(n)}</div>)}</nav>
+      <nav>{navItems.map((n, i) => <div key={n.id}>{i === 6 && <div className="nav-separator" />}{navLink(n)}</div>)}</nav>
       <div className="sidebar-bottom">
         <div className="sidebar-note"><span className="mini-star"><LivePip /></span><strong>Study with Pip</strong><p>Pick a session that fits your day.</p><button className="text-button" onClick={() => open('How much time do you have?', <PickSession />)}>Choose a session →</button></div>
         <Link className="profile-button" href="/settings"><span className="avatar"><Portrait n={pte.avatar ?? 0} /></span><span>{name}<small>SmartLabs student</small></span><span className="profile-dots">···</span></Link>

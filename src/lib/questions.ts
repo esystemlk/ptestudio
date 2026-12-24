@@ -48,6 +48,12 @@ export function label(t: Task, q: Question, n: number): string {
 }
 export const isPrediction = (q: Question) => q.group === 'prediction' || !!q.prediction;
 
+/** Reading test questions have ids like rw-fill-blanks__rt1-q3. Hidden ones never reach here, so the test skips them. */
+export const readingTest = (no: string, banks: [Task, Question[]][]) => {
+  const place = (q: Question) => Number(q.id.match(new RegExp(`__rt${no}-q(\\d+)$`))?.[1] ?? 0);
+  return banks.flatMap(([task, list]) => list.filter(place).map(q => ({ task, q }))).sort((a, b) => place(a.q) - place(b.q));
+};
+
 export const numbered = (list: string[]) => list.map((x, i) => `${i + 1}. ${x || '(empty)'}`).join('\n');
 /** The whole question and its right answer as plain text, for saved results. */
 export function inWords(t: Task, q: Question): { question: string; right: string } {
