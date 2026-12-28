@@ -4,8 +4,8 @@ import { useStudio } from '@/components/studio';
 import { Heading, Icon } from '@/components/ui';
 import { api, MAIN_SITE } from '@/lib/api';
 
-// Prices and checkout come from smartlabs.lk (src/lib/pte-plans.ts there). The student goes through its /pay page
-// to PayHere, because PayHere only accepts checkouts from that address, and comes back here.
+// Prices and checkout come from smartlabs.lk (src/lib/pte-plans.ts there). The student goes straight from here to
+// PayHere and back. Only if the server says it is not `direct` do they pass through smartlabs.lk/pay.
 interface Plan { id: string; group: 'practice' | 'all'; name: string; length: string; usd: number; firstUsd?: number; mocks: number | 'unlimited' }
 interface Row { id: string; label: string; usd: number }
 interface Prices { plans: Plan[]; ai: Row[]; mocks: Row[]; firstOffer: boolean }
@@ -31,8 +31,12 @@ export default function Credits() {
   const buy = async (id: string, path: string, body: object) => {
     setBusy(id); setProblem('');
     try {
-      const { params } = await api<{ params: Record<string, string> }>(path, { ...body, site: 'pte-studio' });
-      location.assign(`${MAIN_SITE}/pay#${new URLSearchParams(params)}`);
+      const { params, direct } = await api<{ params: Record<string, string>; direct?: boolean }>(path, { ...body, site: 'pte-studio' });
+      if (!direct) { location.assign(`${MAIN_SITE}/pay#${new URLSearchParams(params)}`); return; }
+      const form = Object.assign(document.createElement('form'), { method: 'post', action: 'https://www.payhere.lk/pay/checkout' });
+      for (const [name, value] of Object.entries(params)) form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value }));
+      document.body.append(form);
+      form.submit();
     } catch (e) { setProblem((e as Error).message); setBusy(''); }
   };
   const ends = (ms: number | null) => (ms ? ` Plan ends ${new Date(ms).toLocaleDateString()}.` : '');
