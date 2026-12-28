@@ -17,7 +17,7 @@ export default function Leo() {
   useEffect(load, [load]);
   const notes = data?.notes ?? [], count = (k: string) => notes.filter(n => n.kind === k).length;
   const kinds = [...new Set(notes.map(n => n.kind))].sort((a, b) => count(b) - count(a)), shown = kinds.includes(kind) ? kind : 'all';
-  const clear = () => open('Empty your notebook?', <><p>Leo forgets the mistakes he has kept for you. This cannot be undone.</p><div className="modal-actions"><button className="button secondary" onClick={close}>Keep it</button><button className="button" onClick={() => { close(); api('/api/leo', undefined, 'DELETE').then(() => { setData(d => d && { ...d, notes: [] }); toast('Your notebook is empty.'); }, e => toast(e.message)); }}>Empty it</button></div></>);
+  const clear = () => open('Empty your notebook?', <><p>Leo forgets the mistakes he has kept for you. This cannot be undone.</p><div className="modal-actions"><button className="button secondary" onClick={close}>Keep it</button><button className="button" onClick={() => { close(); api('/api/leo', { clear: true }).then(() => { setData(d => d && { ...d, notes: [] }); toast('Your notebook is empty.'); }, e => toast(e.message)); }}>Empty it</button></div></>);
 
   return <div className="page"><Heading title="Leo, your English coach" text="He reads your answers, corrects your English and explains why." />
     <section className="leo-card leo-top"><div className="leo-says"><LeoPic /><div><b>Hello, I’m Leo.</b>
