@@ -22,7 +22,7 @@ const Item = memo(function Item({ task, q, n, graded, onMark }: { task: Task; q:
 
 /** The free reading tests: every question on one page, checked together, no clock and no credits. */
 export function ReadingTest({ no }: { no: string }) {
-  const { user, pte, save, toast } = useStudio(), gaps = useQuestions(GAPS.type), order = useQuestions(ORDER.type), bank = useQuestions(BANK.type), sets = [gaps, order, bank];
+  const { user, pte, paid, save, toast } = useStudio(), gaps = useQuestions(GAPS.type), order = useQuestions(ORDER.type), bank = useQuestions(BANK.type), sets = [gaps, order, bank];
   const [marks, setMarks] = useState<Record<string, Mark | null>>({}), [result, setResult] = useState<Mark | null>(null), [attempt, setAttempt] = useState(0), top = useRef<HTMLDivElement>(null);
   const onMark = useCallback((id: string, m: Mark | null) => setMarks(all => ({ ...all, [id]: m })), []);
   useEffect(() => { if (result) top.current?.scrollIntoView({ block: 'center' }); }, [result]);
@@ -38,7 +38,7 @@ export function ReadingTest({ no }: { no: string }) {
     setResult(sum);
     let next = pte;
     for (const { task, q } of items) { const m = marks[q.id]; if (m) { const key = `${task.id}:${q.id}`; next = { ...next, ...earn(next, key), scores: { ...next.scores, [key]: score90(m) } }; } }
-    recordAttempt(user.uid, { ...GAPS, id: `reading-test-${no}`, type: `reading-test-${no}`, name: `Reading test ${no}` }, `reading-test-${no}`, score90(sum));
+    if (paid) recordAttempt(user.uid, { ...GAPS, id: `reading-test-${no}`, type: `reading-test-${no}`, name: `Reading test ${no}` }, `reading-test-${no}`, score90(sum));
     const xp = (next.xp ?? 0) - (pte.xp ?? 0);
     if (await save({}, { xp: next.xp, streak: next.streak, best: next.best, lastDay: next.lastDay, days: next.days, done: next.done, scores: next.scores }) && xp) toast(`+${xp} XP. Nice work!`);
   };

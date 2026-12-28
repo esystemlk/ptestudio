@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { clean, KEEP_DAYS, MAX_AUDIO } from '@/lib/saved';
-import { savedAudio, savedResults, uidOf } from '@/lib/server/admin';
+import { hasPackage, savedAudio, savedResults, uidOf } from '@/lib/server/admin';
 
 const no = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -14,6 +14,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const uid = await uidOf(req);
   if (!uid) return no('Please sign in again.', 401);
+  if (!(await hasPackage(uid))) return no('Saving results is part of every package.', 403);
   const form = await req.formData().catch(() => null);
   let data = null;
   try { data = clean(JSON.parse(String(form?.get('data')))); } catch { /* not JSON */ }

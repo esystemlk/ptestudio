@@ -11,6 +11,14 @@ export interface StudioState {
   saved?: string[]; scores?: Record<string, number>;
 }
 
+/** What training changes. A free student keeps these in the browser. */
+const TRAINING = ['xp', 'streak', 'best', 'lastDay', 'mocks', 'done', 'days', 'saved', 'scores'];
+export const isTraining = (s: object) => Object.keys(s).length > 0 && Object.keys(s).every(k => TRAINING.includes(k));
+/** What to copy to the account when a free student pays. The browser started from the account, so more XP means it is ahead. */
+export const moveUp = (account: StudioState, local: StudioState): Partial<StudioState> => ({
+  ...((local.xp ?? 0) > (account.xp ?? 0) ? local : {}), ...(local.saved ? { saved: [...new Set([...(account.saved ?? []), ...local.saved])] } : {}),
+});
+
 export const missions = [
   { id: 'read-aloud', title: 'Read aloud', goal: 3, art: 2 },
   { id: 'write-essay', title: 'Write an essay', goal: 1, art: 3 },

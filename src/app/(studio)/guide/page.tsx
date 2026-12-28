@@ -8,7 +8,8 @@ const steps: [IconName, string, string, string, string][] = [
   ['target', 'Set your direction', 'Choose a target score in Settings. Your dashboard will keep that goal close.', '/settings', 'Set my goal'],
   ['grid', 'Find your question type', 'Open Practice, pick a skill, then choose from all 22 PTE question types.', '/practice', 'Explore practice'],
   ['mic', 'Answer in your own way', 'Speak into your microphone or type directly in the practice space.', '/practice/read-aloud', 'Try an answer'],
-  ['bookmark', 'Save what matters', 'Save a result for 5 days and share its link with a lecturer. Find it in My library with your saved questions.', '/library', 'Open my library'],
+  ['target', 'Let Leo correct your English', 'After any answer, ask Leo to show your mistakes, explain the rule and give you short exercises. Part of every package.', '/leo', 'Meet Leo'],
+  ['bookmark', 'Save what matters', 'With a package, save a result for 5 days and share its link with a lecturer. Find it in My library with your saved questions.', '/library', 'Open my library'],
   ['mock', 'Rehearse the experience', 'Read the test details, check your equipment, then take a full mock.', '/mocks', 'Explore mocks'],
   ['chart', 'Turn feedback into your next step', 'Review your attempts and mock reports, then choose what to practise next.', '/progress', 'Explore progress'],
 ];

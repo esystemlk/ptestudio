@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Achievements, Courses, PickSession } from '@/components/dialogs';
+import { LeoHome } from '@/components/leo';
 import { useStudio } from '@/components/studio';
 import { Award, Bird, Icon } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -57,6 +58,7 @@ export default function Overview() {
         <b>{marked ? (target > score ? `${target - score} points to go` : 'Target reached') : score === null ? 'No mock score yet' : score === 'loading' ? 'Checking…' : 'Score unavailable'}</b>
         <small>{marked ? 'Latest full mock' : score === 'error' ? 'We couldn’t load your mocks' : 'Take a full mock to compare'}</small></Link>
     </div>
+    <LeoHome />
     <div className="hello"><h2>Practise by skill</h2><Link className="text-button" href="/practice">All {tasks.length} tasks →</Link></div>
     <div className="shelves">{sections.map((s, n) => <button key={s.id} onClick={() => open(`${s.name} practice`, <SkillTasks id={s.id} />)}><Bird n={n} /><b>{s.name} <i>↗</i></b><span>{tasks.filter(t => t.section === s.id).length} task types</span></button>)}</div>
     <div className="lower">

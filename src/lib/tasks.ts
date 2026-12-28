@@ -37,6 +37,7 @@ export const tasks: Task[] = [
 export const navItems: { id: string; href: string; name: string; icon: IconName; paint: string }[] = [
   { id: 'home', href: '/', name: 'Overview', icon: 'home', paint: '#75caff' },
   { id: 'practice', href: '/practice', name: 'Practice', icon: 'grid', paint: '#ff94c9' },
+  { id: 'leo', href: '/leo', name: 'Leo, your coach', icon: 'target', paint: '#7fe7ff' },
   { id: 'mocks', href: '/mocks', name: 'Mock tests', icon: 'mock', paint: '#ffa94a' },
   { id: 'tools', href: '/tools', name: 'Study tools', icon: 'sparkles', paint: '#ffdb44' },
   { id: 'library', href: '/library', name: 'My library', icon: 'folder', paint: '#60ecc1' },

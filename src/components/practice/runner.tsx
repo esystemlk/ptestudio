@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
 import * as feedback from '@/lib/feedback';
+import { poolsFor } from '@/lib/credits';
 import { recordAttempt } from '@/lib/history';
 import { score90, type Mark } from '@/lib/mark';
 import { badges, earn } from '@/lib/progress';
@@ -10,6 +11,7 @@ import type { Saved } from '@/lib/saved';
 import { inWords, isAudio, label, script, useQuestions, type Question } from '@/lib/questions';
 import { sections, taskKinds, type Task } from '@/lib/tasks';
 import { scoreWfd, type WfdResult } from '@/lib/wfd';
+import { LeoAside, LeoCard } from '../leo';
 import { useStudio } from '../studio';
 import { Icon } from '../ui';
 import { AutoAnswer } from './answers';
@@ -20,10 +22,10 @@ import { KeepResult } from './keep';
 import { Recorder, type Answer } from './recorder';
 
 /** Written answers. Outside min to max the real exam gives zero, so it is not sent (a credit would be wasted). */
-const WRITING: Record<string, { min: number; max: number; aim: string; path: string; pool: string }> = {
-  'write-essay': { min: 120, max: 380, aim: '200 to 300 words', path: '/api/score-essay', pool: 'essay' },
-  'summarize-written-text': { min: 5, max: 75, aim: 'one sentence, 5 to 75 words', path: '/api/score-swt', pool: 'swt' },
-  'summarize-spoken-text': { min: 40, max: 100, aim: '50 to 70 words', path: '/api/score-sst', pool: 'sst' },
+const WRITING: Record<string, { min: number; max: number; aim: string; path: string }> = {
+  'write-essay': { min: 120, max: 380, aim: '200 to 300 words', path: '/api/score-essay' },
+  'summarize-written-text': { min: 5, max: 75, aim: 'one sentence, 5 to 75 words', path: '/api/score-swt' },
+  'summarize-spoken-text': { min: 40, max: 100, aim: '50 to 70 words', path: '/api/score-sst' },
 };
 const HELP: Record<string, string> = {
   'read-aloud': 'Read the passage aloud. Focus on clear words, natural phrasing and a steady pace.', 'repeat-sentence': 'Listen to the sentence, then repeat it exactly.',
@@ -54,7 +56,7 @@ export function Runner({ task, id }: { task: Task; id: string }) {
 type Done = { kind: 'ai'; f: feedback.Feedback } | { kind: 'auto'; mark: Mark } | { kind: 'words'; r: WfdResult } | { kind: 'peek' };
 
 function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; next: string; back: React.ReactNode }) {
-  const { user, pte, credits, target, save, toast } = useStudio();
+  const { user, pte, credits, paid, target, save, toast } = useStudio();
   const { saved, toggle } = useSaved();
   const key = `${task.id}:${q.id}`, draft = `pte-studio-draft-${user.uid}-${key}`;
   const audio = isAudio(task), mic = task.section === 'speaking', writing = WRITING[task.id], dictation = task.id === 'write-from-dictation';
@@ -85,7 +87,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
         score: f ? `${Math.round(f.score)}/${f.max}` : result.kind === 'auto' ? `${result.mark.got}/${result.mark.of}` : result.kind === 'words' ? `${result.r.correctWords}/${result.r.totalWords}` : '' } });
     }
     const before = latest.current, s = earn(before, key);
-    recordAttempt(user.uid, task, q.id, score);
+    if (paid) recordAttempt(user.uid, task, q.id, score);
     const ok = await save({}, { xp: s.xp, streak: s.streak, best: s.best, lastDay: s.lastDay, days: s.days, done: s.done, scores: { ...before.scores, [key]: score } });
     const xp = (s.xp ?? 0) - (before.xp ?? 0);
     if (!ok) return;
@@ -138,7 +140,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   const again = () => { setAttempt(a => a + 1); setDone(null); setKeep(null); setMark(null); setAnswer(null); setProblem(null); setSeconds(0); if (dictation) setText(''); };
 
   const section = sections.find(s => s.id === task.section)!, graded = !!done;
-  const pools = credits.filter(c => ['ai', mic ? 'speaking' : writing?.pool].includes(c.id)), left = pools.reduce((t, c) => t + c.paid, 0);
+  const pools = poolsFor(credits, task), left = pools.reduce((t, c) => t + c.paid, 0);
   const image = q.imageUrl || (q.svg ? `data:image/svg+xml,${encodeURIComponent(q.svg)}` : '');
 
   return <div className={`page ${task.section}`}>{back}
@@ -168,6 +170,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
           {done?.kind === 'words' && <Panel good={done.r.accuracy >= 90} title={done.r.accuracy === 100 ? 'Every word is right!' : 'Look at the marked words.'} score={`${done.r.correctWords}/${done.r.totalWords}`}><Words list={done.r.analysis} /></Panel>}
           {done?.kind === 'peek' && <Panel good={false} title="Here is the answer. Try it yourself next time.">{dictation && <p className="note-text">{q.text}</p>}</Panel>}
           {graded && audio && !dictation && <details className="script"><summary>What the recording says</summary><p>{script(task, q)}{task.id === 'select-missing-word' ? ` ${q.correctAnswer}.` : ''}</p></details>}
+          {keep && <LeoCard key={`leo${keep.data.answer}${attempt}`} data={keep.data} />}
           {keep && <KeepResult key={keep.data.answer + attempt} {...keep} />}
         </div>
 
@@ -181,10 +184,10 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
           </div></div>
       </section>
       <aside className="practice-side">
+        <LeoAside task={task.id} />
         <section className="panel"><h3>{task.ai ? 'AI feedback' : 'Free to check'}</h3>{task.ai
           ? <><p>Each check uses 1 AI credit. {pools.some(c => c.unlimited) ? 'Your plan covers it.' : `You have ${left} credit${left === 1 ? '' : 's'}.`} If checking fails, you keep the credit.</p><Link className="text-button" href="/credits">See credits</Link></>
           : <p>This task is checked at once and never uses a credit. Practise as much as you like.</p>}</section>
-        <section className="panel"><h3>Make this one count.</h3><p>{mic ? 'Find a quiet place, check your microphone, and take a breath before you begin.' : 'Take a moment to understand the question before you answer.'}</p><ul><li>Focus on one question at a time.</li><li>Review your answer before moving on.</li><li>Save useful questions for another try.</li></ul></section>
       </aside>
     </div>
     <div className="practice-actions"><Link className="button secondary small" href={`/practice/${task.id}`}>Back to questions</Link>{!graded && <Link className="button secondary small" href={questionHref(task, next)}>Next question</Link>}</div>

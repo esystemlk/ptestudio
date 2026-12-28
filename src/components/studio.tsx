@@ -6,13 +6,15 @@ import type { User } from 'firebase/auth';
 import { doc, onSnapshot, updateDoc, type FieldValue } from 'firebase/firestore';
 import { db, useUser } from '@/firebase';
 import { ensureAccount } from '@/lib/account';
-import { balances, type Balance } from '@/lib/credits';
-import type { StudioState } from '@/lib/progress';
+import { balances, hasPlan, isPaid, type Balance } from '@/lib/credits';
+import { isTraining, moveUp, type StudioState } from '@/lib/progress';
 import { Icon, Loading } from './ui';
 
 interface Studio {
   user: User; name: string; target: number; exam: string; pte: StudioState; isNew: boolean; staff: boolean; credits: Balance[];
-  /** Save preferences to the student's account, so every device sees them. */
+  /** plan: a package is running. paid: a package or credits. */
+  plan: boolean; paid: boolean;
+  /** Saves to the student's account, so every device sees it. A free student's training stays in this browser instead. */
   save: (account: { displayName?: string; targetScore?: number; examDate?: string | null }, pte?: Partial<StudioState>) => Promise<boolean>;
   open: (title: string, body: React.ReactNode) => void;
   close: () => void;
@@ -60,17 +62,35 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [modal, close]);
   useEffect(() => { if (!message) return; const t = setTimeout(() => setMessage(''), 3600); return () => clearTimeout(t); }, [message]);
 
-  const pte = (account?.pteStudio ?? {}) as StudioState;
+  const credits = useMemo(() => (account ? balances(account) : []), [account]), paid = isPaid(credits);
+  const [local, setLocal] = useState<StudioState>({}), store = `pte-studio-free-${user?.uid}`;
+  useEffect(() => { try { setLocal(JSON.parse(localStorage.getItem(store) ?? '{}')); } catch { setLocal({}); } }, [store]);
+  const kept = account?.pteStudio as StudioState | undefined;
+  const pte = useMemo<StudioState>(() => (paid ? kept ?? {} : { ...kept, ...local }), [paid, kept, local]);
+  // The student has just paid: their free training moves to the account once.
+  useEffect(() => {
+    if (!user || !paid || !Object.keys(local).length) return;
+    const patch = Object.fromEntries(Object.entries(moveUp(kept ?? {}, local)).map(([k, v]) => [`pteStudio.${k}`, v]));
+    const done = () => { setLocal({}); try { localStorage.removeItem(store); } catch { /* storage blocked */ } };
+    if (Object.keys(patch).length) updateDoc(doc(db, 'users', user.uid), patch).then(done, () => {}); else done();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, paid, local, store]);
   useEffect(() => {
     document.body.classList.toggle('motion-off', !!pte.motionOff);
     document.body.classList.toggle('contrast-mode', !!pte.contrast);
   }, [pte.motionOff, pte.contrast]);
 
   const value = useMemo<Studio | null>(() => user && account && {
-    user, pte, isNew: !account.pteStudio, staff: ['admin', 'developer', 'teacher'].includes(String(account.role)), credits: balances(account),
+    user, pte, isNew: !account.pteStudio, staff: ['admin', 'developer', 'teacher'].includes(String(account.role)), credits, paid, plan: hasPlan(credits),
     name: String(account.displayName || user.displayName || user.email?.split('@')[0] || 'Student'),
     target: Number(account.targetScore) || 79, exam: asDay(account.examDate),
     save: async (fields, state = {}) => {
+      if (!paid && !Object.keys(fields).length && isTraining(state)) {
+        const next = { ...local, ...state };
+        setLocal(next);
+        try { localStorage.setItem(store, JSON.stringify(next)); } catch { /* storage blocked: kept until the page closes */ }
+        return true;
+      }
       const patch: Record<string, FieldValue | unknown> = { ...fields };
       for (const [k, v] of Object.entries(state)) patch[`pteStudio.${k}`] = v;
       try { await updateDoc(doc(db, 'users', user.uid), patch as Record<string, FieldValue>); return true; }
@@ -78,7 +98,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     },
     open, close, toast: setMessage,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, account, open, close]);
+  }, [user, account, pte, credits, local, open, close]);
 
   if (failed) return <div className="loading" role="alert">We couldn’t open your account.<button className="button" onClick={() => location.reload()}>Try again</button></div>;
   if (!value) return <Loading />;
