@@ -62,12 +62,13 @@ export function FullMock({ no }: { no: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const n = Math.max(meta?.history.filter(h => h.status === 'scored').length ?? 0, exam?.status === 'scored' ? 1 : 0); if (n > (pte.mocks ?? 0)) void save({}, { mocks: n }); }, [exam?.status, meta]);
 
-  const begin = async () => {
+  const [askRestart, setAskRestart] = useState(false);
+  const begin = async (restart?: string) => {
     setBusy(true); setError('');
     // Unlocks this one audio player for the whole exam (iPhones need a tap first).
     audio.current ??= new Audio(); audio.current.src = SILENCE; audio.current.play().catch(() => {}); wakeTone();
     // The microphone comes first, so a blocked one never costs a credit.
-    try { await connect(); apply(await post({ action: 'start', mock: no })); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    try { await connect(); apply(await post({ action: 'start', mock: no, restart })); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
   const upload = useCallback(async (ex: FullExam) => {
@@ -224,7 +225,12 @@ export function FullMock({ no }: { no: string }) {
           <p>{last ? 'Continue it. No extra credit is used.' : meta.credits.unlimited ? 'AI marking is included.' : 'Starting uses 1 mock credit. AI marking is included.'}</p>
           {last ? <button className="button" disabled={busy} onClick={() => (last.status === 'submitted' ? void get(last.id).then(apply, e => setError(e.message)) : void begin())}>{last.status === 'submitted' ? 'See my marking' : busy ? 'Opening…' : 'Continue my test'}</button>
             : !meta.aiReady ? <p>AI marking is not available right now. Please come back later. No credit is used.</p>
-              : none ? <Link className="button" href="/credits">Get a mock credit</Link> : <button className="button" onClick={() => setScreen('check')}>Get ready</button>}</section></aside></div></div>;
+              : none ? <Link className="button" href="/credits">Get a mock credit</Link> : <button className="button" onClick={() => setScreen('check')}>Get ready</button>}</section>
+        {last?.status === 'in_progress' && <section className="panel"><h3>Start again from question 1</h3>
+          {none ? <><p>You need 1 mock credit to start again.</p><Link className="button secondary" href="/credits">Get a mock credit</Link></>
+            : !meta.aiReady ? <p>AI marking is not available right now. Please come back later.</p>
+              : !askRestart ? <><p>{meta.credits.unlimited ? 'Your plan covers a new test.' : 'A new test uses 1 mock credit.'}</p><button className="button secondary" disabled={busy} onClick={() => setAskRestart(true)}>Start again{meta.credits.unlimited ? '' : ' · 1 credit'}</button></>
+                : <div role="alert"><p>Your unfinished test will close and you cannot go back to it. {meta.credits.unlimited ? '' : `This uses 1 of your ${meta.credits.remaining} mock credits. `}The clock starts now.</p><button className="button" disabled={busy} onClick={() => void begin(last.id)}>{busy ? 'Starting…' : 'Yes, start again'}</button> <button className="button secondary" disabled={busy} onClick={() => setAskRestart(false)}>Keep my test</button></div>}</section>}</aside></div></div>;
 }
 
 type Mic = ReturnType<typeof useMic>;
