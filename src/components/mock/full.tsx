@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { clock, HOW, questionTime, type Answer, type FullExam, type FullMeta } from '@/lib/mock';
 import { findTask } from '@/lib/tasks';
+import { closeTone, startTone, wakeTone } from '@/lib/start-tone';
 import { beep, SILENCE } from '../practice/audio';
 import { useStudio } from '../studio';
 import { Heading, Icon, Loading } from '../ui';
@@ -57,14 +58,14 @@ export function FullMock({ no }: { no: string }) {
     document.body.classList.add('focus-mode'); addEventListener('beforeunload', warn);
     return () => { clearInterval(t); document.body.classList.remove('focus-mode'); removeEventListener('beforeunload', warn); };
   }, [screen]);
-  useEffect(() => { leaving.current = false; return () => { leaving.current = true; audio.current?.pause(); }; }, []);
+  useEffect(() => { leaving.current = false; return () => { leaving.current = true; audio.current?.pause(); closeTone(); }; }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const n = Math.max(meta?.history.filter(h => h.status === 'scored').length ?? 0, exam?.status === 'scored' ? 1 : 0); if (n > (pte.mocks ?? 0)) void save({}, { mocks: n }); }, [exam?.status, meta]);
 
   const begin = async () => {
     setBusy(true); setError('');
     // Unlocks this one audio player for the whole exam (iPhones need a tap first).
-    audio.current ??= new Audio(); audio.current.src = SILENCE; audio.current.play().catch(() => {});
+    audio.current ??= new Audio(); audio.current.src = SILENCE; audio.current.play().catch(() => {}); wakeTone();
     // The microphone comes first, so a blocked one never costs a credit.
     try { await connect(); apply(await post({ action: 'start', mock: no })); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
@@ -95,7 +96,7 @@ export function FullMock({ no }: { no: string }) {
   /** The beep that means "start speaking now". */
   const speakTone = useCallback(async () => {
     const at = ref.current!.current; toned.current = 'playing';
-    await beep(audio.current ??= new Audio());
+    await startTone();
     if (ref.current?.current === at) toned.current = 'done';
   }, []);
   const playPrompt = useCallback(async () => {
@@ -235,7 +236,7 @@ function Check({ mic, back, next }: { mic: Mic; back: () => void; next: () => vo
     if (mic.recording) { const b = await mic.stop(); mic.reset(); if (b?.size) setUrl(URL.createObjectURL(b)); } else await mic.start().catch(e => setError(e.message));
   };
   return <div className="page"><Heading title="Check your sound" text="Nothing starts yet and no credit is used." />
-    <div className="two-up"><section className="panel practice-card"><h2>1. Headphones</h2><p className="instruction">Play the test sound and set a comfortable volume. In speaking questions, this same beep tells you to start speaking.</p><button className="button secondary" onClick={() => void beep(new Audio())}><Icon name="headphones" />Play test sound</button><label className="model-choice"><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} /> I can hear it clearly</label></section>
+    <div className="two-up"><section className="panel practice-card"><h2>1. Headphones</h2><p className="instruction">Play the test sound and set a comfortable volume. In speaking questions, this same beep tells you to start speaking.</p><button className="button secondary" onClick={() => void startTone()}><Icon name="headphones" />Play test sound</button><label className="model-choice"><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} /> I can hear it clearly</label></section>
       <section className="panel practice-card"><h2>2. Microphone</h2><p className="instruction">Record a few words, then listen back.</p><button className="button secondary" onClick={() => void record()}><Icon name={mic.recording ? 'stop' : 'mic'} />{mic.recording ? 'Stop' : 'Record a sample'}</button><p role="status">{mic.recording ? mic.volume || 'Recording…' : ''}</p>{url && <audio controls src={url} aria-label="Your sample" />}{error && <div className="notice problem" role="alert"><span>{error}</span></div>}</section></div>
     <div className="practice-actions"><button className="button secondary" onClick={back}>Back</button><button className="button" disabled={!heard || !url || mic.recording} onClick={next}>Continue</button></div></div>;
 }
