@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
-import { clock, HOW, type Answer, type FullExam, type FullMeta } from '@/lib/mock';
+import { clock, HOW, questionTime, type Answer, type FullExam, type FullMeta } from '@/lib/mock';
 import { findTask } from '@/lib/tasks';
 import { beep, SILENCE } from '../practice/audio';
 import { useStudio } from '../studio';
@@ -16,7 +16,7 @@ const PATH = '/api/full-mock';
 const TYPED = ['swt', 'write-essay', 'summarize-spoken-text', 'write-from-dictation'];
 const spoken = (type = '') => findTask(type)?.section === 'speaking';
 type Screen = 'loading' | 'details' | 'check' | 'intro' | 'exam' | 'marking' | 'report';
-type Stage = '' | 'listening' | 'blocked' | 'interrupted' | 'prepare' | 'record' | 'mic';
+type Stage = '' | 'look' | 'listening' | 'blocked' | 'interrupted' | 'prepare' | 'record' | 'mic';
 
 /** Full mock: the server owns the questions, the clock, the credit and the marking. This page shows its state and sends answers. */
 export function FullMock({ no }: { no: string }) {
@@ -26,7 +26,7 @@ export function FullMock({ no }: { no: string }) {
   const [answer, setAnswer] = useState<Answer>(''), [stage, setStage] = useState<Stage>(''), [now, setNow] = useState(0), [saved, setSaved] = useState(true);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [marked, setMarked] = useState(0);
   const ref = useRef<FullExam | null>(null), draft = useRef<Answer>(''), dirty = useRef(false), shown = useRef(-1), skew = useRef(0), audio = useRef<HTMLAudioElement | null>(null);
-  const started = useRef(false), recorded = useRef(false), moving = useRef(false), retryAt = useRef(0), queue = useRef<number[]>([]), leaving = useRef(false);
+  const started = useRef(false), recorded = useRef(false), toned = useRef<'' | 'playing' | 'done'>(''), moving = useRef(false), retryAt = useRef(0), queue = useRef<number[]>([]), leaving = useRef(false);
   const { reset, stop, start, connect } = mic;
 
   const apply = useCallback((d: FullExam) => {
@@ -34,7 +34,7 @@ export function FullMock({ no }: { no: string }) {
     ref.current = d; setExam(d); queue.current = d.pending; setMarked(d.scored);
     if (shown.current !== d.current) {
       shown.current = d.current; draft.current = d.question?.answer ?? ''; setAnswer(draft.current); dirty.current = false; setSaved(true);
-      started.current = recorded.current = false; reset(); setStage(''); scrollTo(0, 0);
+      started.current = recorded.current = false; toned.current = ''; reset(); setStage(''); scrollTo(0, 0);
     }
     setScreen(d.status === 'scored' ? 'report' : d.status === 'submitted' ? 'marking' : 'exam');
   }, [reset]);
@@ -92,29 +92,43 @@ export function FullMock({ no }: { no: string }) {
     if (!spoken(ex.question!.type)) return setStage('');
     try { const d = await post({ action: 'respond', attemptId: ex.id, index: ex.current }); if (!leaving.current) apply(d); } catch (e) { setError((e as Error).message); setStage('interrupted'); }
   }, [apply, post]);
+  /** The beep that means "start speaking now". */
+  const speakTone = useCallback(async () => {
+    const at = ref.current!.current; toned.current = 'playing';
+    await beep(audio.current ??= new Audio());
+    if (ref.current?.current === at) toned.current = 'done';
+  }, []);
   const playPrompt = useCallback(async () => {
     const ex = ref.current!, a = audio.current ??= new Audio(), same = () => ref.current?.current === ex.current && !leaving.current;
     started.current = true; setStage('listening');
     try {
       await post({ action: 'play', attemptId: ex.id, index: ex.current });
       if (!same()) return;
-      a.onended = async () => { if (same()) await beep(a); if (same()) void respond(); };
+      a.onended = async () => {
+        const type = ex.question!.type, prepares = spoken(type) && !!meta?.tasks.find(t => t.type === type)?.prepare; // with preparation time, the beep waits until the microphone opens
+        if (same() && !prepares) await (spoken(type) ? speakTone() : beep(a));
+        if (same()) void respond();
+      };
       a.src = ex.question!.audioUrl; await a.play(); setError('');
     } catch { if (same()) setStage('blocked'); }
-  }, [post, respond]);
+  }, [post, respond, meta, speakTone]);
 
   // Runs four times a second: starts the audio, then the recording, and moves on when the time is up.
   useEffect(() => {
     const q = exam?.question;
     if (screen !== 'exam' || !exam || !q || !meta || moving.current) return;
-    if (q.audioUrl && !q.played && !started.current) return void playPrompt();
+    if (q.audioUrl && !q.played && !started.current) return now < exam.questionStartedAt + (meta.tasks.find(t => t.type === q.type)?.look ?? 0) * 1000 ? setStage('look') : void playPrompt();
     if (spoken(q.type)) {
       if (q.audioUrl && !q.responseStartsAt) { if (q.played && !started.current) setStage('interrupted'); }
-      else if (now < (q.responseStartsAt || exam.questionStartedAt + (meta.tasks.find(t => t.type === q.type)?.prepare ?? 0) * 1000)) setStage('prepare');
-      else if (!recorded.current) { recorded.current = true; setStage('record'); start().catch(e => { setError(e.message); setStage('mic'); }); }
+      else {
+        const starts = q.responseStartsAt || exam.questionStartedAt + (meta.tasks.find(t => t.type === q.type)?.prepare ?? 0) * 1000;
+        if (now >= starts - 500 && !toned.current) void speakTone(); // the end of the preparation, so it takes no answer time and is not recorded
+        if (now < starts) setStage('prepare');
+        else if (!recorded.current && toned.current === 'done') { recorded.current = true; setStage('record'); start().catch(e => { setError(e.message); setStage('mic'); }); }
+      }
     }
     if (now >= Math.min(exam.questionEndsAt, exam.partEndsAt) && Date.now() >= retryAt.current) void advance();
-  }, [now, exam, screen, meta, playPrompt, start, advance]);
+  }, [now, exam, screen, meta, playPrompt, start, advance, speakTone]);
 
   // Typed and chosen answers are saved every 3 seconds.
   useEffect(() => {
@@ -177,15 +191,17 @@ export function FullMock({ no }: { no: string }) {
 
   if (screen === 'exam' && exam?.question) {
     const q = exam.question, spec = meta.tasks.find(t => t.type === q.type)!, talk = spoken(q.type), typed = TYPED.includes(q.type), part = meta.parts[q.part];
+    const time = questionTime(exam, meta.tasks, now);
     const startsAt = q.responseStartsAt || exam.questionStartedAt + spec.prepare * 1000;
-    const status = { '': '', listening: 'Listen. The recording plays once.', blocked: 'The recording could not start.', interrupted: 'The recording has already played. It cannot play again.', prepare: `Recording starts in ${clock(startsAt - now)}`, record: `Recording. ${clock(exam.questionEndsAt - now)} left`, mic: 'The microphone stopped.' }[stage];
+    const status = { '': '', look: `The recording starts in ${clock(exam.questionStartedAt + (spec.look ?? 0) * 1000 - now)}`, listening: 'Listen. The recording plays once.', blocked: 'The recording could not start.', interrupted: 'The recording has already played. It cannot play again.', prepare: `Prepare. Speak after the beep, in ${clock(startsAt - now)}`, record: `Speak now. ${clock(exam.questionEndsAt - now)} left`, mic: 'The microphone stopped.' }[stage];
     return <div className={`page ${findTask(q.type)?.section}`}>
-      <RunHeader text={`Question ${exam.current + 1} of ${exam.total}`} done={exam.current} total={exam.total} left={exam.partEndsAt - now} share={(exam.partEndsAt - now) / 1000 / part.seconds} onExit={askLeave} />
+      <RunHeader text={`Question ${exam.current + 1} of ${exam.total}`} done={exam.current} total={exam.total} label="Section time" left={exam.partEndsAt - now} share={(exam.partEndsAt - now) / 1000 / part.seconds} onExit={askLeave} />
       {problem}
-      <div className="page-heading"><div><h1>{spec.label}</h1><p>Part {q.part + 1} of {meta.parts.length} · {part.label}</p></div>{!talk && spec.respond > 0 && <span className="pill">This question: {clock(exam.questionEndsAt - now)}</span>}</div>
+      <div className="page-heading"><div><h1>{spec.label}</h1><p>Part {q.part + 1} of {meta.parts.length} · {part.label}</p></div></div>
+      {time && <div className={`question-time ${!talk && time.left <= Math.min(60000, time.total / 4) ? 'low' : ''}`}><Icon name="clock" /><span>{talk ? 'Time to speak' : time.shared ? 'Suggested time for this question' : 'Time for this question'}<small>{talk ? `${spec.prepare ? `First you have ${spec.prepare} seconds to prepare. ` : ''}Start speaking after the beep.` : time.shared ? 'You can take longer, but it uses time from the other questions in this section.' : ''}</small></span><strong>{talk ? clock(time.total) : time.shared && !time.left ? 'Time to move on' : clock(time.left)}</strong></div>}
       <section className="panel practice-card" key={exam.current}>
         <p className="instruction">{HOW[q.type] ?? 'Choose the one best answer.'}</p>
-        {status && <div className={`mock-stage ${stage}`} role="status"><Icon name={stage === 'listening' ? 'headphones' : stage === 'prepare' ? 'clock' : 'mic'} /><strong>{status}</strong>{stage === 'record' && <small>{mic.volume}</small>}
+        {status && <div className={`mock-stage ${stage}`} role="status"><Icon name={stage === 'listening' ? 'headphones' : stage === 'prepare' || stage === 'look' ? 'clock' : 'mic'} /><strong>{status}</strong>{stage === 'record' && <small>{mic.volume}</small>}
           {stage === 'blocked' && <button className="button small" onClick={() => void playPrompt()}>Play it now</button>}{stage === 'interrupted' && talk && <button className="button small" onClick={() => void respond()}>Continue to my answer</button>}{stage === 'mic' && <button className="button small" onClick={() => { setError(''); recorded.current = false; }}>Try again</button>}</div>}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {q.imageUrl && <img className="question-image" src={q.imageUrl} alt={q.type === 'describe-image' ? 'Describe what this image shows' : 'Picture for this question'} />}
@@ -219,7 +235,7 @@ function Check({ mic, back, next }: { mic: Mic; back: () => void; next: () => vo
     if (mic.recording) { const b = await mic.stop(); mic.reset(); if (b?.size) setUrl(URL.createObjectURL(b)); } else await mic.start().catch(e => setError(e.message));
   };
   return <div className="page"><Heading title="Check your sound" text="Nothing starts yet and no credit is used." />
-    <div className="two-up"><section className="panel practice-card"><h2>1. Headphones</h2><p className="instruction">Play the test sound and set a comfortable volume. You hear this same beep when a recording ends.</p><button className="button secondary" onClick={() => void beep(new Audio())}><Icon name="headphones" />Play test sound</button><label className="model-choice"><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} /> I can hear it clearly</label></section>
+    <div className="two-up"><section className="panel practice-card"><h2>1. Headphones</h2><p className="instruction">Play the test sound and set a comfortable volume. In speaking questions, this same beep tells you to start speaking.</p><button className="button secondary" onClick={() => void beep(new Audio())}><Icon name="headphones" />Play test sound</button><label className="model-choice"><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} /> I can hear it clearly</label></section>
       <section className="panel practice-card"><h2>2. Microphone</h2><p className="instruction">Record a few words, then listen back.</p><button className="button secondary" onClick={() => void record()}><Icon name={mic.recording ? 'stop' : 'mic'} />{mic.recording ? 'Stop' : 'Record a sample'}</button><p role="status">{mic.recording ? mic.volume || 'Recording…' : ''}</p>{url && <audio controls src={url} aria-label="Your sample" />}{error && <div className="notice problem" role="alert"><span>{error}</span></div>}</section></div>
     <div className="practice-actions"><button className="button secondary" onClick={back}>Back</button><button className="button" disabled={!heard || !url || mic.recording} onClick={next}>Continue</button></div></div>;
 }

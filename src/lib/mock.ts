@@ -1,6 +1,6 @@
 // Shapes of the smartlabs.lk mock tests (GET and POST /api/full-mock and /api/mock/*). The exam, its clock and its marking all run there.
 export type Answer = string | string[] | number[];
-export interface MockTask { type: string; label: string; count: number; prepare: number; respond: number; part: number }
+export interface MockTask { type: string; label: string; count: number; prepare: number; respond: number; part: number; /** seconds before the recording plays */ look?: number }
 export interface Scores { overall: number; listening: number; reading: number; speaking: number; writing: number }
 export interface FullPast { id: string; status: 'in_progress' | 'submitted' | 'scored'; createdAt: number; results: Scores | null }
 export interface FullMeta { credits: { unlimited: boolean; remaining: number }; aiReady: boolean; attemptId: string | null; tasks: MockTask[]; total: number; parts: { label: string; seconds: number }[]; history: FullPast[] }
@@ -45,3 +45,14 @@ export const HOW: Record<string, string> = {
   'reorder-paragraphs': 'Use the arrows to put the paragraphs in order.', 'fill-blanks': 'Tap a word to fill the next gap, or choose one in the gap.', 'rw-fill-blanks': 'Choose the word that fits each gap best.',
   'listening-fill-blanks': 'Listen once and type the missing words.', 'mcq-multiple': 'Choose every right answer. A wrong choice loses a mark.', 'listening-mcq-multiple': 'Listen once and choose every right answer. A wrong choice loses a mark.',
 };
+
+/** The clock for one question: its own limit, or a fair share of what is left when the section time is shared (as in the real exam). */
+export function questionTime(e: { current: number; partEndsAt: number; questionStartedAt: number; questionEndsAt: number }, tasks: { count: number; part: number; prepare: number; respond: number }[], now: number) {
+  let seen = 0;
+  const task = tasks.find(t => (seen += t.count) > e.current);
+  if (!task) return null;
+  if (task.respond) return { shared: false, total: task.respond * 1000, left: Math.max(0, Math.min(e.questionEndsAt, e.partEndsAt) - now) };
+  const toGo = tasks.filter(t => t.part <= task.part).reduce((n, t) => n + t.count, 0) - e.current;
+  const total = Math.max(0, e.partEndsAt - e.questionStartedAt) / toGo;
+  return { shared: true, total, left: Math.max(0, e.questionStartedAt + total - now) };
+}

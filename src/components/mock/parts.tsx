@@ -2,9 +2,9 @@
 import { Fragment, useEffect } from 'react';
 import { clock, wordCount, type Answer, type FullQuestion } from '@/lib/mock';
 
-export function RunHeader({ text, done, total, left, share, onExit }: { text: string; done: number; total: number; left: number; share: number; onExit: () => void }) {
+export function RunHeader({ text, done, total, left, share, label, onExit }: { label?: string; text: string; done: number; total: number; left: number; share: number; onExit: () => void }) {
   return <div className="mock-runner-header"><span>{text}</span><div className="tiny-progress"><i style={{ width: `${(done / total) * 100}%` }} /></div>
-    <strong id="mock-timer" role="timer" aria-label={`${clock(left)} left`} style={{ '--time': `${Math.max(0, Math.min(100, share * 100))}%` } as React.CSSProperties}>{clock(left)}</strong><button className="text-button" onClick={onExit}>Exit</button></div>;
+    {label && <small>{label}</small>}<strong id="mock-timer" role="timer" aria-label={`${clock(left)} left`} style={{ '--time': `${Math.max(0, Math.min(100, share * 100))}%` } as React.CSSProperties}>{clock(left)}</strong><button className="text-button" onClick={onExit}>Exit</button></div>;
 }
 
 /** Typed answers. Pasting is off, as in the real exam. */
