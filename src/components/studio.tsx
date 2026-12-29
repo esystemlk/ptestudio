@@ -7,11 +7,12 @@ import { doc, onSnapshot, updateDoc, type FieldValue } from 'firebase/firestore'
 import { db, useUser } from '@/firebase';
 import { ensureAccount } from '@/lib/account';
 import { balances, hasPlan, isPaid, type Balance } from '@/lib/credits';
+import { watchPage } from '@/lib/report';
 import { isTraining, moveUp, type StudioState } from '@/lib/progress';
 import { Icon, Loading } from './ui';
 
 interface Studio {
-  user: User; name: string; target: number; exam: string; pte: StudioState; isNew: boolean; staff: boolean; credits: Balance[];
+  user: User; name: string; target: number; exam: string; pte: StudioState; isNew: boolean; staff: boolean; admin: boolean; credits: Balance[];
   /** plan: a package is running. paid: a package or credits. */
   plan: boolean; paid: boolean;
   /** Saves to the student's account, so every device sees it. A free student's training stays in this browser instead. */
@@ -49,6 +50,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }, () => setFailed(true));
   }, [user]);
 
+  useEffect(watchPage, []);
   const close = useCallback(() => { setModal(null); (back.current as HTMLElement | null)?.focus?.(); back.current = null; }, []);
   const open = useCallback((title: string, body: React.ReactNode) => { back.current ??= document.activeElement; setModal({ title, body }); }, []);
   useEffect(() => { setModal(null); back.current = null; }, [path]);
@@ -81,7 +83,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [pte.motionOff, pte.contrast]);
 
   const value = useMemo<Studio | null>(() => user && account && {
-    user, pte, isNew: !account.pteStudio, staff: ['admin', 'developer', 'teacher'].includes(String(account.role)), credits, paid, plan: hasPlan(credits),
+    user, pte, isNew: !account.pteStudio, staff: ['admin', 'developer', 'teacher'].includes(String(account.role)), admin: ['admin', 'developer'].includes(String(account.role)), credits, paid, plan: hasPlan(credits),
     name: String(account.displayName || user.displayName || user.email?.split('@')[0] || 'Student'),
     target: Number(account.targetScore) || 79, exam: asDay(account.examDate),
     save: async (fields, state = {}) => {

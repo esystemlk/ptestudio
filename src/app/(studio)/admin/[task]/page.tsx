@@ -55,6 +55,6 @@ function Questions({ task }: { task: Task }) {
 
 export default function AdminTask() {
   const task = findTask(String(useParams().task));
-  return <div className={`page admin-page ${task?.section ?? ''}`}><Link className="back-button" href="/admin"><Icon name="back" />All question types</Link>
+  return <div className={`page admin-page ${task?.section ?? ''}`}><Link className="back-button" href="/admin/questions"><Icon name="back" />All question types</Link>
     {task ? <><div className="page-heading"><div><h1>{task.name}</h1><p>New questions are drafts until you publish them.</p></div></div><Questions task={task} /></> : <div className="panel empty-state"><h3>Unknown question type</h3></div>}</div>;
 }

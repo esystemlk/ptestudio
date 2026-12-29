@@ -8,6 +8,7 @@ import { recordAttempt } from '@/lib/history';
 import { score90, type Mark } from '@/lib/mark';
 import { badges, earn } from '@/lib/progress';
 import type { Saved } from '@/lib/saved';
+import { hasAudio } from '@/lib/bank';
 import { inWords, isAudio, label, script, useQuestions, type Question } from '@/lib/questions';
 import { sections, taskKinds, type Task } from '@/lib/tasks';
 import { scoreWfd, type WfdResult } from '@/lib/wfd';
@@ -31,7 +32,7 @@ const HELP: Record<string, string> = {
   'read-aloud': 'Read the passage aloud. Focus on clear words, natural phrasing and a steady pace.', 'repeat-sentence': 'Listen to the sentence, then repeat it exactly.',
   'describe-image': 'Look at the image, find its main features, and describe them in your own words.', 'retell-lecture': 'Listen to the lecture, then retell the main points in your own words.',
   'answer-short-question': 'Listen to the question and answer in one or a few words.', 'summarize-group-discussion': 'Listen to the discussion, then summarise what each speaker said.',
-  'respond-to-situation': 'Read the situation, then say what you would say in real life.', 'summarize-written-text': 'Read the passage, then write one sentence that covers its main points.',
+  'respond-to-situation': 'Read and listen to the situation, then say what you would say in real life.', 'summarize-written-text': 'Read the passage, then write one sentence that covers its main points.',
   'write-essay': 'Read the topic and write a clear response in paragraphs, with reasons and examples.', 'rw-fill-in-the-blanks': 'Choose the word that fits each gap best.',
   'reading-mcq-multiple': 'Read the passage and choose every answer that is right.', 'reorder-paragraphs': 'Use the arrows to put the paragraphs in a logical order.',
   'fill-in-the-blanks': 'Fill each gap with a word from the list. Some words are extra.', 'reading-mcq-single': 'Read the passage and choose the one best answer.',
@@ -59,7 +60,8 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   const { user, pte, credits, paid, target, save, toast } = useStudio();
   const { saved, toggle } = useSaved();
   const key = `${task.id}:${q.id}`, draft = `pte-studio-draft-${user.uid}-${key}`;
-  const audio = isAudio(task), mic = task.section === 'speaking', writing = WRITING[task.id], dictation = task.id === 'write-from-dictation';
+  // A situation is heard and read, so it has a player but its text is not hidden.
+  const audio = isAudio(task), heard = hasAudio(task), mic = task.section === 'speaking', writing = WRITING[task.id], dictation = task.id === 'write-from-dictation';
   const prompt = usePrompt(task, q);
 
   const [attempt, setAttempt] = useState(0), [seconds, setSeconds] = useState(0), [done, setDone] = useState<Done | null>(null);
@@ -67,11 +69,20 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   const [model, setModel] = useState(false), [busy, setBusy] = useState(false), [recording, setRecording] = useState(false), [focus, setFocus] = useState(false);
   const [problem, setProblem] = useState<{ text: string; credits: boolean } | null>(null);
   const [keep, setKeep] = useState<{ data: Saved; audio?: Blob } | null>(null);
+  const [wait, setWait] = useState(task.id === 'respond-to-situation' ? 3 : 0);
   const region = useRef<HTMLDivElement>(null), latest = useRef(pte), answerId = useRef(''), alive = useRef(true);
   latest.current = pte;
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { if (done) return; const t = setInterval(() => setSeconds(s => s + 1), 1000); return () => clearInterval(t); }, [done]);
+  // A situation starts by itself after 3 seconds, unless the student has already started something.
+  const { play, state: sound } = prompt, touched = sound !== 'idle' || recording || !!answer || !!done;
+  useEffect(() => {
+    if (!wait) return;
+    if (touched) return setWait(0);
+    const t = setTimeout(() => { setWait(wait - 1); if (wait === 1) void play(); }, 1000);
+    return () => clearTimeout(t);
+  }, [wait, touched, play]);
   useEffect(() => { document.body.classList.toggle('focus-mode', focus); return () => document.body.classList.remove('focus-mode'); }, [focus]);
   useEffect(() => { if (done || problem) region.current?.scrollIntoView({ block: 'nearest', behavior: document.body.classList.contains('motion-off') ? 'auto' : 'smooth' }); }, [done, problem]);
   // A written draft survives leaving the page, for example to buy credits.
@@ -150,12 +161,12 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
       <section className="panel practice-card">
         <div className="practice-top"><span className="pill"><Icon name={section.icon} />{section.name}</span><span className="pill">{task.ai ? 'AI feedback' : 'Auto checked'}</span><span>{clock(seconds)}</span></div>
         <h2>Question</h2><p className="instruction">{HELP[task.id]}</p>
-        {audio && <AudioControl prompt={prompt} disabled={recording} />}
+        {heard && <AudioControl prompt={prompt} disabled={recording} wait={wait} />}
         {task.id === 'describe-image' && (image
           // eslint-disable-next-line @next/next/no-img-element
           ? <img className="question-image" src={image} alt="Describe what this image shows" /> : <div className="passage">{q.describe}</div>)}
         {!audio && (mic || writing) && task.id !== 'describe-image' && <div className="passage">{q.topic ?? q.situation ?? q.passage ?? q.text}</div>}
-        {mic && <Recorder key={attempt} task={task.id} prompt={audio ? prompt : undefined} answer={answer} onAnswer={newAnswer} onBusy={setRecording} disabled={busy} />}
+        {mic && <Recorder key={attempt} task={task.id} prompt={heard ? prompt : undefined} answer={answer} onAnswer={newAnswer} onBusy={setRecording} disabled={busy} />}
         {(writing || dictation) && <div className="practice-answer"><label htmlFor="written-answer">Your answer</label>
           <textarea className="answer-area" id="written-answer" rows={dictation ? 3 : task.id === 'write-essay' ? 14 : 6} placeholder={dictation ? 'Type the sentence here…' : 'Start writing here…'} value={text} disabled={busy || (graded && dictation)} spellCheck={false} autoCorrect="off" onChange={e => write(e.target.value)} />
           <div className="word-count">{words(text)} words{writing ? ` · aim for ${writing.aim}` : ''}</div>

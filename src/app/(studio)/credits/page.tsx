@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useStudio } from '@/components/studio';
+import { isLifetime } from '@/lib/desk';
 import { Heading, Icon } from '@/components/ui';
 import { api, MAIN_SITE } from '@/lib/api';
 
@@ -39,7 +40,7 @@ export default function Credits() {
       form.submit();
     } catch (e) { setProblem((e as Error).message); setBusy(''); }
   };
-  const ends = (ms: number | null) => (ms ? ` Plan ends ${new Date(ms).toLocaleDateString()}.` : '');
+  const ends = (ms: number | null) => (isLifetime(ms) ? ' Yours for life.' : ms ? ` Plan ends ${new Date(ms).toLocaleDateString()}.` : '');
   return <div className="page"><Heading title="Credits and packages" text="Choose a package, or use the credits you already have." />
     <section className="panel wallet-banner"><div><span className="eyebrow">YOUR BALANCE</span><strong>{ai.unlimited ? 'Unlimited' : ai.paid} <span>AI credits</span></strong><p>{mock.unlimited ? 'Unlimited mock tests.' : `${mock.paid} mock test credit${mock.paid === 1 ? '' : 's'}.`}{ends(ai.expires ?? mock.expires)}</p></div><span className="wallet-art"><Icon name="sparkles" /></span></section>
     {older.length > 0 && <div className="credit-rows">{older.map(c => <section className="panel" key={c.id}><strong>{c.unlimited ? 'Unlimited' : c.paid}</strong><b>{c.label}</b>{ends(c.expires) && <p>{ends(c.expires)}</p>}</section>)}</div>}

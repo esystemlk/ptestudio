@@ -20,13 +20,13 @@ export const no = (error: string, status: number) => Response.json({ error }, { 
 export const hash = (key: string) => createHash('sha256').update(key).digest('hex');
 export const newKey = () => `ptek_${randomBytes(32).toString('base64url')}`;
 
-export interface Who { staff: boolean; admin: boolean; name: string; keyId?: string }
+export interface Who { staff: boolean; admin: boolean; name: string; uid?: string; keyId?: string }
 /** Signed-in staff, with today's smartlabs.lk roles. */
 export async function staffOf(req: Request): Promise<Who | null> {
   const uid = await uidOf(req);
   if (!uid) return null;
   const u = (await db().doc(`users/${uid}`).get()).data();
-  return ['admin', 'developer', 'teacher'].includes(u?.role) ? { staff: true, admin: u!.role !== 'teacher', name: String(u!.displayName || u!.email || 'Staff').slice(0, 80) } : null;
+  return ['admin', 'developer', 'teacher'].includes(u?.role) ? { staff: true, uid, admin: u!.role !== 'teacher', name: String(u!.displayName || u!.email || 'Staff').slice(0, 80) } : null;
 }
 /** Staff, or an upload key. A key can add drafts and files, nothing else. Only its hash is stored. */
 export async function uploaderOf(req: Request): Promise<Who | null> {

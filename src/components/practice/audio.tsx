@@ -86,11 +86,11 @@ export function beep(player: HTMLAudioElement) {
   });
 }
 
-export function AudioControl({ prompt, disabled }: { prompt: Prompt; disabled?: boolean }) {
+export function AudioControl({ prompt, disabled, wait = 0 }: { prompt: Prompt; disabled?: boolean; wait?: number }) {
   const { state, progress, played } = prompt;
-  const text = { idle: played ? 'Play again' : 'Play the recording', loading: 'Getting the recording…', playing: 'Playing…', paused: 'Paused', failed: 'It did not play. Tap to try again.' }[state];
+  const text = { idle: wait ? `Starts in ${wait} s` : played ? 'Play again' : 'Play the recording', loading: 'Getting the recording…', playing: 'Playing…', paused: 'Paused', failed: 'It did not play. Tap to try again.' }[state];
   return <div className="audio-demo">
     <button className="button" onClick={prompt.toggle} disabled={disabled || state === 'loading'} aria-label={state === 'playing' ? 'Pause the recording' : state === 'paused' ? 'Continue the recording' : 'Play the recording'}><Icon name={state === 'playing' ? 'pause' : 'play'} /></button>
-    <div className="audio-track" aria-hidden="true"><i style={{ width: `${progress * 100}%` }} /></div><small role="status">{text}</small>
+    <div className="audio-track" aria-hidden="true"><i style={{ width: `${progress * 100}%` }} /></div><small role={wait ? undefined : 'status'}>{text}</small>
   </div>;
 }

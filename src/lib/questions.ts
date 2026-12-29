@@ -38,7 +38,7 @@ export function useQuestions(type: string) {
 export const isAudio = (t: Task) => t.section === 'listening' || ['repeat-sentence', 'retell-lecture', 'answer-short-question', 'summarize-group-discussion'].includes(t.id);
 /** What the recording says. Shown only after the answer is checked. */
 export const script = (t: Task, q: Question) =>
-  String((t.id === 'answer-short-question' ? q.question : q.audioText ?? q.audioTextStart ?? (typeof q.transcript === 'string' ? q.transcript : q.text)) ?? '');
+  String((t.id === 'answer-short-question' ? q.question : q.audioText ?? q.audioTextStart ?? (typeof q.transcript === 'string' ? q.transcript : q.text ?? q.situation)) ?? '');
 
 /** Name shown in the list. Audio tasks never show their script. */
 export function label(t: Task, q: Question, n: number): string {

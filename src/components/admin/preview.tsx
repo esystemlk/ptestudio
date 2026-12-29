@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { BankQuestion } from '@/lib/bank';
+import { hasAudio, type BankQuestion } from '@/lib/bank';
 import { inWords, isAudio, script, type Question } from '@/lib/questions';
 import type { Task } from '@/lib/tasks';
 import { AutoAnswer } from '../practice/answers';
@@ -12,7 +12,7 @@ export function Preview({ task, q: raw }: { task: Task; q: BankQuestion }) {
   const [q] = useState<Question>(() => ({ ...raw, id: 'preview', prediction: undefined })), [graded, setGraded] = useState(false), prompt = usePrompt(task, q), auto = !task.ai && task.id !== 'write-from-dictation';
   const right = inWords(task, q).right;
   return <div className="question-preview"><h3>What students see</h3>
-    {isAudio(task) && <AudioControl prompt={prompt} disabled={false} />}
+    {hasAudio(task) && <AudioControl prompt={prompt} disabled={false} />}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {task.id === 'describe-image' && <img className="question-image" src={q.imageUrl} alt="Question" />}
     {!isAudio(task) && task.ai && task.id !== 'describe-image' && <div className="passage">{q.topic ?? q.situation ?? q.passage ?? q.text}</div>}

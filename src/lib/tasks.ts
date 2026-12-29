@@ -48,7 +48,7 @@ export const navItems: { id: string; href: string; name: string; icon: IconName;
 ];
 
 /** Shown to staff only. The server checks the role again for every request. */
-export const adminItem: (typeof navItems)[number] = { id: 'admin', href: '/admin', name: 'Question admin', icon: 'folder', paint: '#ffb199' };
+export const adminItem: (typeof navItems)[number] = { id: 'admin', href: '/admin', name: 'Admin', icon: 'shield', paint: '#ffb199' };
 
 /** Task id -> skill, for badges. */
 export const taskKinds: Record<string, string> = Object.fromEntries(tasks.map(x => [x.id, x.section]));

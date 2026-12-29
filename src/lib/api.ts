@@ -1,6 +1,7 @@
 'use client';
 // Questions, AI marking, mocks and credits all stay on smartlabs.lk; the Studio calls it with the student's sign-in.
 import { auth } from '@/firebase';
+import { report } from './report';
 
 export const MAIN_SITE = process.env.NEXT_PUBLIC_MAIN_SITE || 'https://www.smartlabs.lk';
 
@@ -17,6 +18,7 @@ async function send(url: string, body?: unknown, method = body === undefined ? '
     method, headers: { Authorization: `Bearer ${token}`, ...(json ? { 'Content-Type': 'application/json' } : {}) },
     body: json ? JSON.stringify(body) : (body as FormData | undefined),
   }).catch(() => { throw new Error('No connection. Check your internet and try again.'); });
+  if (res.status >= 500) report('practice', `The server replied ${res.status}`, url.replace(/^https?:\/\/[^/]+/, '').split('?')[0]);
   if (!res.ok) throw new ApiError(((await res.json().catch(() => ({}))) as { error?: string }).error || 'Something went wrong. Please try again.', res.status);
   return res;
 }

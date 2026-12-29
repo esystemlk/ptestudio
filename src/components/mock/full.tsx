@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { clock, HOW, questionTime, type Answer, type FullExam, type FullMeta } from '@/lib/mock';
+import { report } from '@/lib/report';
 import { findTask } from '@/lib/tasks';
 import { closeTone, startTone, wakeTone } from '@/lib/start-tone';
 import { beep, SILENCE } from '../practice/audio';
@@ -62,6 +63,7 @@ export function FullMock({ no }: { no: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const n = Math.max(meta?.history.filter(h => h.status === 'scored').length ?? 0, exam?.status === 'scored' ? 1 : 0); if (n > (pte.mocks ?? 0)) void save({}, { mocks: n }); }, [exam?.status, meta]);
 
+  useEffect(() => { const ex = ref.current; if (error) report('mock', error, ex?.question ? `question ${ex.current + 1}, ${ex.question.type}` : 'before the test'); }, [error]);
   const [askRestart, setAskRestart] = useState(false);
   const begin = async (restart?: string) => {
     setBusy(true); setError('');
