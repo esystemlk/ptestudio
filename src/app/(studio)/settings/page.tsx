@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Characters, Onboarding } from '@/components/dialogs';
+import { PushSettings } from '@/components/push';
 import { useStudio } from '@/components/studio';
 import { Heading, Icon, Portrait } from '@/components/ui';
 import { MAIN_SITE } from '@/lib/api';
@@ -33,6 +34,7 @@ export default function Settings() {
           <button className="button" style={{ marginTop: 23 }} disabled={busy}>{busy ? 'Saving…' : 'Save settings'}</button>
         </form>
       </section>
+      <PushSettings />
       <section className="panel settings-card"><h3>Your comfort comes first.</h3>
         <label className="setting-row"><span><strong>Reduce motion</strong><small>Keep movement to a minimum.</small></span><input type="checkbox" checked={!!pte.motionOff} onChange={e => save({}, { motionOff: e.target.checked })} /></label>
         <label className="setting-row"><span><strong>Stronger secondary text</strong><small>Increase contrast for supporting text.</small></span><input type="checkbox" checked={!!pte.contrast} onChange={e => save({}, { contrast: e.target.checked })} /></label>

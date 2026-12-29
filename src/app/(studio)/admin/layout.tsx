@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStudio } from '@/components/studio';
 
-const TABS: [path: string, name: string, adminOnly?: boolean][] = [['', 'Today'], ['/mocks', 'Mock tests'], ['/students', 'Paid students'], ['/payments', 'Payments', true], ['/access', 'Give access', true], ['/errors', 'Errors', true], ['/questions', 'Questions']];
+const TABS: [path: string, name: string, adminOnly?: boolean][] = [['', 'Today'], ['/mocks', 'Mock tests'], ['/students', 'Paid students'], ['/payments', 'Payments', true], ['/access', 'Give access', true], ['/messages', 'Notifications', true], ['/errors', 'Errors', true], ['/questions', 'Questions']];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { staff, admin } = useStudio(), path = usePathname().replace('/admin', '');

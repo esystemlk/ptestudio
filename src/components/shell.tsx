@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/firebase';
+import { forget, refresh } from '@/lib/push-client';
 import { adminItem, navItems as studentItems } from '@/lib/tasks';
 import { Characters, More, News, Onboarding, PickSession, Search } from './dialogs';
 import { useStudio } from './studio';
@@ -22,6 +23,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // First visit with this account, whether it is brand new or years old. Closed without finishing: asks again next browser session.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const key = `pte-studio-setup-${user.uid}`; if (!isNew || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); open('Set up your studio', <Onboarding />); }, []);
+  useEffect(() => { void refresh(user.uid); }, [user.uid]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '') || document.querySelector('.overlay:not([hidden])')) return;
@@ -51,7 +53,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link className="mobile-brand" href="/"><Logo /></Link>
         <div className="breadcrumb">Your workspace <span>/</span> <strong>{here.name}</strong></div>
         <div className="topbar-actions">
-          <button className="text-button" id="exitStudio" onClick={() => signOut(auth)}>Sign out</button>
+          <button className="text-button" id="exitStudio" onClick={() => void forget(user.uid).then(() => signOut(auth))}>Sign out</button>
           <button className="search-trigger" aria-label="Search PTE Studio" onClick={() => open('Find your next step.', <Search />)}><Icon name="search" /><span>Find anything</span><kbd>/</kbd></button>
           <Link className="credits-mini" href="/credits" aria-label={`${ai.unlimited ? 'Unlimited' : ai.paid} AI credits, view balances`}><Icon name="sparkles" /><span>{ai.unlimited ? '∞' : ai.paid} <span className="credit-word">AI credits</span></span></Link>
           <button className="icon-button notification-button" aria-label="News from SmartLabs" onClick={() => open('News from SmartLabs', <News />)}><Icon name="bell" /></button>

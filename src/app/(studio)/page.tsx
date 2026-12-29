@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Achievements, Courses, PickSession } from '@/components/dialogs';
 import { LeoHome } from '@/components/leo';
+import { PushCard } from '@/components/push';
 import { useStudio } from '@/components/studio';
 import { Award, Bird, Icon } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -49,6 +50,7 @@ export default function Overview() {
 
   return <div className="page popHome">
     <div className="hello"><h1>{['Good morning', 'Good afternoon', 'Good evening', 'Hi'][part]}, {name.split(' ')[0]}!</h1><button className="level" onClick={awards}><Award n={6} /> Level {level(pte)} · {pte.xp ?? 0} XP</button></div>
+    <PushCard />
     <div className="lead">
       <section className="pick"><div className="copy"><small>{waiting ? 'YOUR STUDY PLAN' : 'PIP’S PICK'} · {pick.min} MIN</small><h2>{pick.title}<em>.</em></h2><p>{pick.tip}</p>
         <div className="rowBtns"><Link className="button" href={waiting ? '/practice' : `/practice/${pick.id}`}>{waiting ? 'Explore tasks' : 'Start practice →'}</Link><button className="text-button" onClick={() => open('How much time do you have?', <PickSession />)}>Change session</button></div>
