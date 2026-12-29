@@ -1,9 +1,9 @@
-import { removeSaved, savedResults } from '@/lib/server/admin';
+import { leoChats, removeSaved, savedResults } from '@/lib/server/admin';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-/** Vercel calls this once a day (vercel.json) with the CRON_SECRET: deletes saved results older than 5 days. */
+/** Vercel calls this once a day (vercel.json) with the CRON_SECRET: deletes saved results older than 5 days, and Leo's chats after 30 quiet days. */
 export async function GET(req: Request) {
   if (!process.env.CRON_SECRET || req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response(null, { status: 401 });
   let deleted = 0;
@@ -13,5 +13,7 @@ export async function GET(req: Request) {
     await Promise.all(docs.map(d => removeSaved(d.id)));
     deleted += docs.length;
   }
-  return Response.json({ deleted });
+  const old = await leoChats().where('expiresAt', '<=', Date.now()).limit(400).get();
+  await Promise.all(old.docs.map(d => d.ref.delete()));
+  return Response.json({ deleted, chats: old.size });
 }

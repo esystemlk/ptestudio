@@ -9,6 +9,8 @@ import { balances, hasPlan } from '@/lib/credits';
 export const app = () => getApps()[0] ?? initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_ADMIN_CONFIG!)), projectId: firebaseConfig.projectId });
 /** Students' saved results. The browser has no direct access: everything goes through this server. */
 export const savedResults = () => getFirestore(app()).collection('pte_saved_results');
+/** Written by smartlabs.lk (/api/leo/chat). Only the daily clean-up touches them here. */
+export const leoChats = () => getFirestore(app()).collection('pte_leo_chats');
 export const savedAudio = (id: string) => getStorage(app()).bucket(firebaseConfig.storageBucket).file(`pte-saved/${id}`);
 export const validId = (id: string) => /^[\w-]{20,40}$/.test(id);
 

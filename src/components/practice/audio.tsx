@@ -11,7 +11,7 @@ type State = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
 
 /** Plays a question's recording: the uploaded file, or the smartlabs.lk voice, or the browser's own voice as a last resort. */
 export function usePrompt(task: Task, q: Question) {
-  const [state, setState] = useState<State>('idle'), [progress, setProgress] = useState(0), [played, setPlayed] = useState(false);
+  const [state, setState] = useState<State>('idle'), [progress, setProgress] = useState(0), [played, setPlayed] = useState(false), [blocked, setBlocked] = useState(false);
   const el = useRef<HTMLAudioElement | null>(null), voice = useRef<string[] | null>(null), run = useRef(0), bySpeech = useRef(false);
 
   const stop = useCallback(() => { run.current++; el.current?.pause(); window.speechSynthesis?.cancel(); setState('idle'); }, []);
@@ -22,7 +22,7 @@ export function usePrompt(task: Task, q: Question) {
     const me = ++run.current, live = () => me === run.current;
     const audio = el.current ??= new Audio();
     window.speechSynthesis?.cancel(); bySpeech.current = false;
-    setState('loading'); setProgress(0);
+    setState('loading'); setProgress(0); setBlocked(false);
     audio.onended = audio.onerror = audio.ontimeupdate = null;
     audio.src = SILENCE; audio.play().catch(() => {}); // iPhones only allow sound that starts inside the tap itself
 
@@ -57,7 +57,7 @@ export function usePrompt(task: Task, q: Question) {
       if (!live()) return false;
       setState('idle'); setPlayed(true);
       return true;
-    } catch { if (live()) setState('failed'); return false; }
+    } catch (e) { if (live()) { setState('failed'); setBlocked((e as Error).name === 'NotAllowedError'); } return false; }
   }, [task, q]);
 
   const toggle = () => {
@@ -66,8 +66,10 @@ export function usePrompt(task: Task, q: Question) {
     else if (state === 'paused') { if (speech) speech.resume(); else void el.current?.play(); setState('playing'); }
     else if (state !== 'loading') void play();
   };
-  return { state, progress, played, play, stop, toggle };
+  return { state, progress, played, blocked, play, stop, toggle };
 }
+/** Shown when a browser refuses to start sound by itself. */
+export const BLOCKED = 'Your browser stopped the sound from starting by itself. Press play to listen. If this keeps happening, use Chrome, Edge, Opera or Opera GX.';
 export type Prompt = ReturnType<typeof usePrompt>;
 
 let tone = '';
@@ -87,10 +89,10 @@ export function beep(player: HTMLAudioElement) {
 }
 
 export function AudioControl({ prompt, disabled, wait = 0 }: { prompt: Prompt; disabled?: boolean; wait?: number }) {
-  const { state, progress, played } = prompt;
+  const { state, progress, played, blocked } = prompt;
   const text = { idle: wait ? `Starts in ${wait} s` : played ? 'Play again' : 'Play the recording', loading: 'Getting the recording…', playing: 'Playing…', paused: 'Paused', failed: 'It did not play. Tap to try again.' }[state];
-  return <div className="audio-demo">
+  return <><div className="audio-demo">
     <button className="button" onClick={prompt.toggle} disabled={disabled || state === 'loading'} aria-label={state === 'playing' ? 'Pause the recording' : state === 'paused' ? 'Continue the recording' : 'Play the recording'}><Icon name={state === 'playing' ? 'pause' : 'play'} /></button>
     <div className="audio-track" aria-hidden="true"><i style={{ width: `${progress * 100}%` }} /></div><small role={wait ? undefined : 'status'}>{text}</small>
-  </div>;
+  </div>{blocked && <p className="notice" role="alert">{BLOCKED}</p>}</>;
 }

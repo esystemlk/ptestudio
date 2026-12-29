@@ -197,7 +197,7 @@ export function FullMock({ no }: { no: string }) {
     const q = exam.question, spec = meta.tasks.find(t => t.type === q.type)!, talk = spoken(q.type), typed = TYPED.includes(q.type), part = meta.parts[q.part];
     const time = questionTime(exam, meta.tasks, now);
     const startsAt = q.responseStartsAt || exam.questionStartedAt + spec.prepare * 1000;
-    const status = { '': '', look: `The recording starts in ${clock(exam.questionStartedAt + (spec.look ?? 0) * 1000 - now)}`, listening: 'Listen. The recording plays once.', blocked: 'The recording could not start.', interrupted: 'The recording has already played. It cannot play again.', prepare: `Prepare. Speak after the beep, in ${clock(startsAt - now)}`, record: `Speak now. ${clock(exam.questionEndsAt - now)} left`, mic: 'The microphone stopped.' }[stage];
+    const status = { '': '', look: `The recording starts in ${clock(exam.questionStartedAt + (spec.look ?? 0) * 1000 - now)}`, listening: 'Listen. The recording plays once.', blocked: 'Your browser stopped the sound from starting by itself. Press “Play it now”. Next time, use Chrome, Edge, Opera or Opera GX.', interrupted: 'The recording has already played. It cannot play again.', prepare: `Prepare. Speak after the beep, in ${clock(startsAt - now)}`, record: `Speak now. ${clock(exam.questionEndsAt - now)} left`, mic: 'The microphone stopped.' }[stage];
     return <div className={`page ${findTask(q.type)?.section}`}>
       <RunHeader text={`Question ${exam.current + 1} of ${exam.total}`} done={exam.current} total={exam.total} label="Section time" left={exam.partEndsAt - now} share={(exam.partEndsAt - now) / 1000 / part.seconds} onExit={askLeave} />
       {problem}

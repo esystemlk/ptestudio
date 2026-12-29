@@ -52,7 +52,7 @@ export const LeoAside = ({ task }: { task: string }) => <section className="pane
 
 export function LeoHome() {
   const { plan } = useStudio();
-  return <section className="leo-card leo-home"><div className="leo-says"><LeoPic /><div><b>Leo, your English coach</b><p>{plan ? 'Answer any question, then ask me to show your mistakes. I keep them in your notebook.' : 'I find your mistakes, correct them and explain why. I come with every package.'}</p><Link className="button small" href="/leo">{plan ? 'Open my notebook' : 'See how I help'}</Link></div></div></section>;
+  return <section className="leo-card leo-home"><div className="leo-says"><LeoPic /><div><b>Leo, your English coach</b><p>{plan ? 'Ask me about English or PTE, or send me a photo or a recording of your answer. I know your scores and your mistakes.' : 'I find your mistakes, correct them and explain why. I come with every package.'}</p><Link className="button small" href="/leo">{plan ? 'Chat with Leo' : 'See how I help'}</Link></div></div></section>;
 }
 
 /** A question type that needs AI marking, opened without a package or credits. */
