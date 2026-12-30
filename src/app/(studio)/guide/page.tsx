@@ -14,6 +14,6 @@ const steps: [IconName, string, string, string, string][] = [
   ['chart', 'Turn feedback into your next step', 'Review your attempts and mock reports, then choose what to practise next.', '/progress', 'Explore progress'],
 ];
 export default function Guide() {
-  return <div className="page"><Heading title="A little guidance. A confident start." text="Everything you need to find your way around PTE Studio." />
+  return <div className="page"><Heading title="A little guidance. A confident start." text="Everything you need to find your way around PTE Studio."><Link className="button secondary" href="/help">Help and contact</Link></Heading>
     <div className="guide-grid stagger">{steps.map(([icon, title, text, href, cta], i) => <article className="panel guide-step" key={title}><span className={`skill-icon ${sections[i % 4].id}`}><Icon name={icon} /></span><div><h3>{title}</h3><p>{text}</p><Link className="text-button" href={href}>{cta}</Link></div></article>)}</div></div>;
 }

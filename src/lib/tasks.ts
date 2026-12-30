@@ -39,12 +39,19 @@ export const navItems: { id: string; href: string; name: string; icon: IconName;
   { id: 'practice', href: '/practice', name: 'Practice', icon: 'grid', paint: '#ff94c9' },
   { id: 'leo', href: '/leo', name: 'Leo, your coach', icon: 'target', paint: '#7fe7ff' },
   { id: 'mocks', href: '/mocks', name: 'Mock tests', icon: 'mock', paint: '#ffa94a' },
+  { id: 'plan', href: '/plan', name: 'My study plan', icon: 'flame', paint: '#ffc56b' },
   { id: 'tools', href: '/tools', name: 'Study tools', icon: 'sparkles', paint: '#ffdb44' },
   { id: 'library', href: '/library', name: 'My library', icon: 'folder', paint: '#60ecc1' },
   { id: 'progress', href: '/progress', name: 'My progress', icon: 'chart', paint: '#71ccff' },
   { id: 'credits', href: '/credits', name: 'Credits & plans', icon: 'wallet', paint: '#ffcd50' },
   { id: 'guide', href: '/guide', name: 'Getting started', icon: 'help', paint: '#ff98a2' },
   { id: 'settings', href: '/settings', name: 'Settings', icon: 'settings', paint: '#ada4ff' },
+];
+
+/** Pages without a place in the side menu. Search, More and Study tools show them. */
+export const extraItems: typeof navItems = [
+  { id: 'exam', href: '/exam', name: 'Exam guide and resources', icon: 'document', paint: '#c9b8ff' },
+  { id: 'help', href: '/help', name: 'Help and contact', icon: 'help', paint: '#9be7c4' },
 ];
 
 /** Shown to staff only. The server checks the role again for every request. */

@@ -7,7 +7,7 @@ import { db } from '@/firebase';
 import { MAIN_SITE } from '@/lib/api';
 import { creatures, looks } from '@/lib/art';
 import { badges, dayKey, level } from '@/lib/progress';
-import { adminItem, navItems, sections, taskKinds, tasks } from '@/lib/tasks';
+import { adminItem, extraItems, navItems, sections, taskKinds, tasks } from '@/lib/tasks';
 import { useStudio } from './studio';
 import { Award, Bird, Icon, Portrait } from './ui';
 
@@ -48,7 +48,7 @@ export function Search() {
   useEffect(() => input.current?.focus(), []);
   const found = [
     ...tasks.map(t => ({ name: t.name, sub: `${sections.find(s => s.id === t.section)!.name} practice`, section: t.section as string, icon: sections.find(s => s.id === t.section)!.icon, href: `/practice/${t.id}` })),
-    ...navItems.map(n => ({ name: n.name, sub: 'Your workspace', section: 'speaking', icon: n.icon, href: n.href })),
+    ...[...navItems, ...extraItems].map(n => ({ name: n.name, sub: 'Your workspace', section: 'speaking', icon: n.icon, href: n.href })),
   ].filter(e => `${e.name} ${e.sub}`.toLowerCase().includes(q.trim().toLowerCase()));
   return <>
     <label className="field-search"><Icon name="search" /><input ref={input} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Try Read Aloud, mocks, essay…" aria-label="Search PTE Studio" /></label>
@@ -60,7 +60,7 @@ export function Search() {
 
 export function More() {
   const { staff } = useStudio();
-  return <div className="more-grid">{[...navItems, ...(staff ? [adminItem] : [])].filter(n => !['home', 'practice', 'mocks', 'progress'].includes(n.id)).map(n => (
+  return <div className="more-grid">{[...navItems, ...extraItems, ...(staff ? [adminItem] : [])].filter(n => !['home', 'practice', 'mocks', 'progress'].includes(n.id)).map(n => (
     <Link className="more-item" key={n.id} href={n.href}><Icon name={n.icon} />{n.name}</Link>
   ))}</div>;
 }

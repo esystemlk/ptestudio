@@ -10,6 +10,7 @@ import { badges, earn } from '@/lib/progress';
 import type { Saved } from '@/lib/saved';
 import { hasAudio } from '@/lib/bank';
 import { inWords, isAudio, label, script, useQuestions, type Question } from '@/lib/questions';
+import { markRecording } from '@/lib/speaking';
 import { sections, taskKinds, type Task } from '@/lib/tasks';
 import { scoreWfd, type WfdResult } from '@/lib/wfd';
 import { LeoAside, LeoCard } from '../leo';
@@ -28,7 +29,7 @@ const WRITING: Record<string, { min: number; max: number; aim: string; time: num
   'summarize-written-text': { min: 5, max: 75, aim: 'one sentence, 5 to 75 words', time: 10, path: '/api/score-swt' },
   'summarize-spoken-text': { min: 40, max: 100, aim: '50 to 70 words', time: 10, path: '/api/score-sst' },
 };
-const HELP: Record<string, string> = {
+export const HELP: Record<string, string> = {
   'read-aloud': 'Read the passage aloud. Focus on clear words, natural phrasing and a steady pace.', 'repeat-sentence': 'Listen to the sentence, then repeat it exactly.',
   'describe-image': 'Look at the image, find its main features, and describe them in your own words.', 'retell-lecture': 'Listen to the lecture, then retell the main points in your own words.',
   'answer-short-question': 'Listen to the question and answer in one or a few words.', 'summarize-group-discussion': 'Listen to the discussion, then summarise what each speaker said.',
@@ -43,7 +44,6 @@ const HELP: Record<string, string> = {
 };
 const words = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-const dataUri = (b: Blob) => new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(new Error('We could not read that recording.')); r.readAsDataURL(b); });
 
 export function Runner({ task, id }: { task: Task; id: string }) {
   const { list, error, reload } = useQuestions(task.type);
@@ -106,19 +106,6 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
     if (won) toast(`New badge: ${won.name}!`); else if (xp) toast(`+${xp} XP. Nice work!`);
   };
 
-  const markSpeaking = async (a: Answer): Promise<feedback.Feedback> => {
-    const expected = task.id === 'answer-short-question' ? q.answer ?? '' : '';
-    const promptText = expected ? `Question: ${q.question}\nExpected answer: ${expected}` : String(q.text ?? q.describe ?? q.situation ?? q.transcript ?? q.question ?? '');
-    // The built-in sample images are not in the question bank, so the recordings service cannot look them up.
-    if (task.id === 'describe-image' && !q.imageUrl) return feedback.speaking(await api('/api/score-speaking', { taskType: task.type, promptText, audioDataUri: await dataUri(a.blob) }));
-    const form = new FormData();
-    for (const [k, v] of Object.entries({ id: answerId.current, source: a.source, taskType: task.type, title: task.name, questionId: q.id, questionLabel: label(task, q, n), promptText })) form.set(k, v);
-    form.set('audio', a.blob, 'answer');
-    await api('/api/speaking-recordings', form); // the same id on a retry: saved once and charged once
-    const marked = await api<{ score: unknown }>(`/api/speaking-recordings/${answerId.current}/score`, {});
-    void api(`/api/speaking-recordings/${answerId.current}`, undefined, 'DELETE').catch(() => {}); // only kept if the student saves the result
-    return feedback.speaking(marked.score, expected);
-  };
   const markWriting = async (): Promise<feedback.Feedback> => {
     if (task.id === 'write-essay') return feedback.essay(await api(writing.path, { topic: q.topic, essay: text.trim(), wordCount: words(text), requestModelEssay: model, targetScore: target }));
     return feedback.summary(await api(writing.path, { summary: text.trim(), ...(task.id === 'summarize-written-text' ? { passage: q.passage } : { transcript: q.transcript }) }), task.id === 'summarize-written-text' ? 1 : 2);
@@ -141,7 +128,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
     }
     setBusy(true);
     try {
-      const f = mic ? await markSpeaking(answer!) : await markWriting();
+      const f = mic ? await markRecording(task, q, n, answer!, answerId.current) : await markWriting();
       if (writing) try { sessionStorage.removeItem(draft); } catch { /* storage blocked */ }
       void finish({ kind: 'ai', f }, Math.round((f.score / f.max) * 90));
     } catch (e) {
