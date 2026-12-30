@@ -19,14 +19,14 @@ function useNextFocus(step: unknown, find: string) {
 /** fall: seconds from the top to the ground. */
 export function Rain({ item, done, over, fall }: Props<'rain'> & { fall: number }) {
   const [list] = useState(() => shuffle(item.words)), [on, setOn] = useState(false), [calm, setCalm] = useState(false), [hit, setHit] = useState<number[]>([]), [bad, setBad] = useState<number[]>([]);
-  const state = useRef({ hit: [] as number[], bad: 0, lost: 0, ended: false }), good = list.filter(w => w[1]).length;
+  const state = useRef({ hit: [] as number[], bad: 0, lost: 0, ended: false }), good = list.filter(w => w[1]).length, gap = Math.max(fall * 0.15, (25 - fall) / (list.length - 1)); // the rain lasts 25 seconds or more
   const settle = (all = false) => { const s = state.current; if (s.ended || (!all && s.hit.length + s.lost < good)) return; s.ended = true; done(good - s.hit.length + s.bad < 2); };
   const tap = (i: number) => { const s = state.current; if (over || s.ended || s.hit.includes(i) || bad.includes(i)) return; if (list[i][1]) { s.hit.push(i); setHit([...s.hit]); } else { s.bad++; setBad([...bad, i]); } if (!calm) settle(); };
   if (over) return <><Order text={item.ask} /><div className="gm-tray" role="group" aria-label="The answers">{list.filter(w => w[1]).map(w => { const got = hit.includes(list.indexOf(w)); return <span key={w[0]} className={`gm-tile ${got ? 'is-right' : 'other'}`}>{w[0]}{!got && <small>missed</small>}</span>; })}</div>
     {bad.length > 0 && <p className="gm-small">Not these: {bad.map(i => list[i][0]).join(', ')}</p>}</>;
   if (!on) return <><Order text="Word Rain" /><p className="gm-big">{item.ask}</p><p className="gm-small">Catch {good} words before they land. You may miss one.</p><button className="gm-go" onClick={() => { setCalm(isCalm()); setOn(true); }}>I’m ready</button></>;
   return <><Order text={item.ask} />
-    <div className={`gm-rain ${calm ? 'calm' : ''}`} role="group" aria-label="Words">{list.map(([w], i) => <button key={w} className={hit.includes(i) ? 'hit' : bad.includes(i) ? 'bad' : ''} style={{ '--fall': `${fall}s`, '--wait': `${i * fall * 0.15}s` } as React.CSSProperties} onPointerDown={() => tap(i)} onClick={() => tap(i)}
+    <div className={`gm-rain ${calm ? 'calm' : ''}`} role="group" aria-label="Words">{list.map(([w], i) => <button key={w} className={hit.includes(i) ? 'hit' : bad.includes(i) ? 'bad' : ''} style={{ '--fall': `${fall}s`, '--wait': `${i * gap}s` } as React.CSSProperties} onPointerDown={() => tap(i)} onClick={() => tap(i)}
       onAnimationEnd={e => { if (e.animationName === 'gm-rain' && list[i][1] && !state.current.hit.includes(i)) { state.current.lost++; settle(); } }}><span className={`gm-tile ${hit.includes(i) ? 'gm-lime' : 'other'}`}>{w}</span></button>)}</div>
     {calm ? <button className="gm-go" onClick={() => settle(true)}>Check</button> : <p className="gm-small" role="status">{hit.length} of {good} caught{bad.length ? `, ${bad.length} wrong` : ''}</p>}</>;
 }

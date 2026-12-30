@@ -28,7 +28,9 @@ export type Item =
   /** Stack It: sentences in the right order. *Clue words* are marked. */
   | { k: 'stack'; lines: string[]; why: string }
   /** Squeeze It. [Words like this] can go, everything else must stay. */
-  | { k: 'squeeze'; text: string; why: string };
+  | { k: 'squeeze'; text: string; why: string }
+  /** Listen and Build. extra: words that do not belong. plays: how often it can be heard, 0 is no limit. */
+  | { k: 'hear'; text: string; extra: string[]; clip: string; plays: number; why: string };
 export interface Lesson {
   id: string; title: string; line: string; colour: string;
   /** The animated card. `from` becomes `to`; `at` is the place before the words move. */
@@ -428,7 +430,31 @@ export const due = (wrong: Wrong, today: string, more: Asked[] = []): Asked[] =>
 export const huntParts = (text: string) => (text.match(/\[[^\]]+\]\S*|\S+/g) ?? []).map(t => { const m = t.match(/^\[(.+)\](.*)$/); return { text: m ? m[2] : t, options: m ? m[1].split('|') : [] }; });
 
 /** Seconds to read a question before the clock starts: about 85 words a minute, for people who read English as a second language. */
-export const readSeconds = ({ why: _, ...item }: Item) => Math.min(60, Math.max(20, Math.round(JSON.stringify(item).split(/[\s,|]+/).length * 0.7)));
+export const readSeconds = (item: Item) => item.k === 'hear' ? 25 : Math.min(60, Math.max(25, Math.round(wordCount(item) * 0.7)));
+const wordCount = ({ why: _, ...item }: Item) => JSON.stringify(item).split(/[\s,|]+/).length;
+/** About how many taps an answer takes. */
+function moves(x: Item): number {
+  const groups = (text: string) => huntParts(text).filter(p => p.options.length).length;
+  switch (x.k) {
+    case 'build': return x.tiles.length;
+    case 'hear': return x.text.split(' ').length;
+    case 'stack': return x.lines.length * 3;
+    case 'sort': return x.words.length * 2;
+    case 'link': return x.pairs.length * 2;
+    case 'dial': return x.turns.length * 2;
+    case 'hunt': return groups(x.text) * 2;
+    case 'squeeze': return groups(x.text);
+    case 'chain': return x.parts.filter(p => p.length > 1).length;
+    case 'type': return Math.ceil(x.answer.length / 2);
+    default: return 1;
+  }
+}
+/** The least time an answer needs: read it once more, 4 seconds for each tap, 5 to check. Never under 25. */
+export const needSeconds = (item: Item) => Math.max(25, Math.round(wordCount(item) * 0.6 + moves(item) * 4 + 5));
+/** The Hell clock: big questions get more, from 60 to 120 seconds. */
+export const answerSeconds = (item: Item) => Math.min(120, Math.max(60, Math.ceil(needSeconds(item) * 1.3 / 5) * 5));
+/** The Hell clock of this question, 5 seconds less in every round, but never less than it needs. */
+export const runSeconds = (round: number, item: Item) => Math.max(needSeconds(item), answerSeconds(item) - (round - 1) * 5);
 export const buildText = (words: string[], end = '.') => { const s = words.join(' '); return s[0].toUpperCase() + s.slice(1) + end; };
 /** order: the tile numbers in the student's order. */
 export const isBuilt = (item: Extract<Item, { k: 'build' }>, order: number[]) => [item.tiles.map((_, i) => i), ...(item.alt ?? [])].some(a => a.length === order.length && a.every((x, i) => x === order[i]));

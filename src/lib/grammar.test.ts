@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { asked, check, due, huntParts, isBuilt, lessons, readSeconds, review, score90, stars } from './grammar.ts';
-import { allLevels, askedLevel, LEVELS, levels } from './grammar-levels.ts';
+import { answerSeconds, asked, check, due, huntParts, isBuilt, lessons, needSeconds, readSeconds, review, runSeconds, score90, stars } from './grammar.ts';
+import { allLevels, askedLevel, LEVELS, levels, listen, runRound } from './grammar-levels.ts';
 
 test('every grammar question can be answered', () => {
   assert.equal(lessons.length, 12);
@@ -58,13 +58,25 @@ test('every level has 10 questions that can be answered', () => {
   const key = 'match-hell:3'; assert.deepEqual(due({ [key]: '2026-12-30' }, '2026-12-31', allLevels()).map(q => q.key), [key]);
 });
 test('Time Dial, Stack It and Squeeze It can be answered', () => {
-  const all = allLevels(), size = { easy: [4, 8], medium: [8, 18], hard: [12, 26], hell: [15, 34] }, lines = { easy: 3, medium: 3, hard: 4, hell: 5 }; assert.equal(all.length, 480);
+  const all = allLevels(), size = { easy: [4, 8], medium: [8, 18], hard: [12, 26], hell: [15, 34] }, lines = { easy: 3, medium: 3, hard: 4, hell: 5 }; assert.equal(all.length, 540);
   for (const { key, item: x } of all) {
     const level = key.split(/[-:]/)[1] as keyof typeof size, name = `${key} ${JSON.stringify(x)}`;
     if (x.k === 'dial') for (const t of x.turns) { assert.ok(t.text.split('{}').length === 2 && [0, 1, 2].includes(t.when), name); assert.ok(t.options.length >= 2 && new Set(t.options).size === t.options.length, name); }
     if (x.k === 'stack') { assert.equal(x.lines.length, lines[level], name); assert.ok(x.lines.every((l, i) => /[.?]$/.test(l) && l.split('*').length === (i ? 3 : 1)), name); }
     if (x.k === 'squeeze') { const p = huntParts(x.text), n = x.text.split(' ').length; assert.ok(p.some(q => q.options.length) && p.every(q => q.options.length < 2), name); assert.ok(n >= size[level][0] && n <= size[level][1], `${n} ${name}`); }
-    assert.ok(readSeconds(x) >= 20 && readSeconds(x) <= 60, name);
+    assert.ok(readSeconds(x) >= 25 && readSeconds(x) <= 60, name);
   }
   for (const k of ['dial', 'stack', 'squeeze']) assert.ok(all.filter(q => q.item.k === k).length >= 8, k);
+});
+test('Listen and Build has 15 sentences on every level', () => {
+  const size = { easy: [4, 6, 0], medium: [7, 9, 2], hard: [9, 12, 3], hell: [12, 15, 4] };
+  for (const v of LEVELS) { assert.equal(listen[v.id].length, 15); for (const x of listen[v.id]) { if (x.k !== 'hear') throw new Error('hear'); const w = x.text.split(' '), [a, b, n] = size[v.id]; assert.ok(w.length >= a && w.length <= b && x.extra.length === n && x.why && !/[.,?]/.test(x.text), `${w.length} ${x.text}`); assert.ok(x.extra.every(e => !w.includes(e)), x.text); } }
+});
+test('Hell Run asks five different games and nothing twice', () => {
+  const used: string[] = [];
+  for (let r = 1; r <= 12; r++) { const q = runRound(r, used, r % 2 > 0); assert.equal(q.length, 5); assert.equal(new Set(q.map(x => x.item.k)).size, 5); assert.ok(q.every(x => !used.includes(x.key) && (r % 2 || x.item.k !== 'hear') && x.key.includes(`-${LEVELS[Math.min(r, 4) - 1].id}:`))); used.push(...q.map(x => x.key)); }
+});
+test('every clock gives enough time, and big questions get more', () => {
+  for (const { key, item } of allLevels()) { const n = needSeconds(item), a = answerSeconds(item); assert.ok(n >= 25 && a >= 60 && a <= 120 && a >= n, `${key} needs ${n}, gets ${a}`); assert.equal(runSeconds(1, item), a); assert.equal(runSeconds(30, item), n); }
+  for (const x of listen.hell) assert.ok(answerSeconds(x) >= 80);
 });

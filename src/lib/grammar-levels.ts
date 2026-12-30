@@ -631,6 +631,37 @@ export const levels: Record<string, Record<LevelId, Item[]>> = {
   },
 };
 
+/** Listen and Build: "sentence|words that do not belong|why". The recordings are public/grammar/audio/easy-1.mp3 and so on: a changed sentence needs a new recording. */
+const HEAR: Record<LevelId, string[]> = {
+  easy: [
+    'The bus leaves at six||At + clock time.', 'She works in a bank||She works, with -s.', 'We had lunch at home||Have lunch, with no small word.', 'My brother is a doctor||Use “a” before a job.', 'They are playing in the garden||Happening now: are + -ing.',
+    'He bought two new books||Two books, with -s.', 'I drink tea every morning||The time goes at the end.', 'The shop is closed today||Is + closed.', 'Her phone is very old||“Very” goes before the adjective.', 'We will meet on Friday||On + day.',
+    'The children are very happy||Children are more than one.', 'Please close the window||We know which window, so use “the”.', 'It rained all night||Finished time, so use the past.', 'This bag is too heavy||This + one thing.', 'He never eats meat||“Never” goes before the action.',
+  ],
+  medium: [
+    'The library opens at nine on Sundays|open in|The library opens. At a time, on a day.', 'She has lived in this town for years|since live|For + how long.', 'My sister is looking for a better job|good looks|Is + looking. Look for something.', 'The students were waiting for the next train|was wait|The students were. Wait for something.', 'He speaks English more clearly than his brother|clear then|How does he speak? Clearly. More … than.',
+    'We need to buy some bread and milk|bought any|Need to + buy.', 'There are too many cars in the city|much is|Too many for things you can count.', 'I have never seen such a big dog|saw so|Have + seen. Such a + adjective + noun.', 'The teacher gave us a lot of homework|homeworks give|“Homework” has no -s.', 'You should drink more water in hot weather|drinks many|After “should”, use the short verb.',
+    'The film was longer than I expected|long expect|Longer than.', 'They moved to Canada because of his work|moves worked|Because of + noun.', 'Most people in my office walk to work|peoples walks|“People” is already more than one.', 'Her new house is near the old bridge|hers knew|Her + noun. “New” and “knew” sound the same.', 'The doctor told me to sleep more|said slept|Tell someone to do something.',
+  ],
+  hard: [
+    'The professor will explain the results at the end of class|explains result in|Will + explain. At the end of.', 'All students must return their library books before the holiday|there book returned|Must + return. Their books.', 'The price of oil has risen sharply since last year|raised sharp for|A price rises. Since + the start.', 'Many of the workers were worried about losing their jobs|worry lose was|After “about”, use -ing.', 'The new road will make the journey much shorter for drivers|short more driver|Much shorter, not more shorter.',
+    'Children who read every day usually write better at school|reads which good|Children who read. Write better.', 'The lecture on climate change has been moved to room seven|move an be|Has been + moved.', 'Scientists have found a new way to clean dirty water|founded an scientist|Find, found, found.', 'The museum was built by a group of local farmers|build from locals|Was built by someone.', 'If you miss the lecture you can watch the recording online|lost watching will|Miss a lecture. Can + watch.',
+    'Regular exercise is more important than an expensive gym|regularly then exercises|Adjective + noun: regular exercise.', 'The company hopes to sell its products in other countries|it’s hope another|Its products. Other countries.', 'Nobody knew why the train had stopped between two stations|new did station|After “knew why”, use normal order.', 'The report was written by two experts from the university|wrote expert of|Was written by someone.', 'Heavy rain caused a lot of damage to the crops|damages heavily causes|“Damage” has no -s here.',
+  ],
+  hell: [
+    'Not only was the exam long but it also covered two difficult subjects|were cover difficulty subject|“Not only” at the start: was the exam.', 'The number of people who work from home has doubled since the pandemic|have works double for|The number … has. People who work.', 'By the time the rescue team arrived the fire had already destroyed the roof|has destroy arrive rescued|The first of two past actions takes “had”.', 'Neither the manager nor her assistants were aware of the missing documents|was or document miss|Neither … nor. Assistants were.', 'The theory which he proposed in his first book is now widely accepted|wide accept who are|The theory … is accepted. Widely accepted.',
+    'Had the warning been given earlier many more lives could have been saved|warn life save early|“Had the warning been given” means “if it had been given”.', 'The effects of the drought will be felt most strongly by small farmers|affects strong feel farms|“Effects” is the noun. Will be + felt.', 'Applicants are required to submit their forms no later than the end of March|there applications then late|No later than. Their forms.', 'The lecturer pointed out that the two studies had used quite different methods|quiet difference study uses|“Quite” means “rather”. “Quiet” means “with no noise”.', 'Despite its enormous cost the new airport has failed to attract many passengers|it’s fail enormously much|Despite + noun. Its cost.',
+    'What surprised the researchers most was how quickly the forest had recovered|surprise quick recover has|After “how quickly”, use normal order.', 'It is widely believed that learning music improves the memory of young children|wide believe improve memories|Learning music is one thing: it improves.', 'The government has been accused of ignoring the advice of its own experts|advise ignore for it’s|Accused of + -ing. “Advice” is the noun.', 'Each of the paintings in this room has been restored to its original colours|have painting restore origin|Each … has.', 'The more slowly you speak the more easily your audience will understand you|slow easy understands audiences|The more …, the more …',
+  ],
+};
+const PLAYS = { easy: 0, medium: 0, hard: 3, hell: 2 };
+export const listen = Object.fromEntries(LEVELS.map(({ id }) => [id, HEAR[id].map((h, i): Item => { const [text, extra, why] = h.split('|'); return { k: 'hear', text, extra: extra ? words(extra) : [], clip: `${id}-${i + 1}`, plays: PLAYS[id], why }; })])) as Record<LevelId, Item[]>;
+
 /** The questions of one level, "match-hard:3". Nothing for an unknown name. */
-export const askedLevel = (id: string): Asked[] => { const [lesson, level] = id.split('-'); return (levels[lesson]?.[level as LevelId] ?? []).map((item, i) => ({ key: `${id}:${i}`, item })); };
-export const allLevels = (): Asked[] => Object.keys(levels).flatMap(l => LEVELS.flatMap(v => askedLevel(`${l}-${v.id}`)));
+export const askedLevel = (id: string): Asked[] => { const [lesson, level] = id.split('-'); return ((lesson === 'listen' ? listen : levels[lesson])?.[level as LevelId] ?? []).map((item, i) => ({ key: `${id}:${i}`, item })); };
+export const allLevels = (): Asked[] => [...Object.keys(levels), 'listen'].flatMap(l => LEVELS.flatMap(v => askedLevel(`${l}-${v.id}`)));
+/** Five questions of Hell Run, each from another game. Round 1 is Easy, 2 Medium, 3 Hard, then Hell. Nothing is asked twice in one run. */
+export function runRound(round: number, used: string[], sound: boolean): Asked[] {
+  const level = LEVELS[Math.min(round, LEVELS.length) - 1].id, pool = allLevels().filter(q => q.key.split(/[-:]/)[1] === level && !used.includes(q.key) && (sound || q.item.k !== 'hear')), kinds = [...new Set(pool.map(q => q.item.k))].sort(() => Math.random() - 0.5);
+  return kinds.slice(0, 5).map(k => { const same = pool.filter(q => q.item.k === k); return same[Math.floor(Math.random() * same.length)]; });
+}
