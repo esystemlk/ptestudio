@@ -8,7 +8,7 @@ import { moved as moveTo, useOrderDrag } from '@/lib/use-order-drag';
 export interface Props<K extends Item['k']> { item: Extract<Item, { k: K }>; done: (right: boolean) => void; over: boolean }
 export const shuffle = <T,>(list: T[]) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const Order = ({ text }: { text: string }) => <p className="gm-order">{text}</p>;
-const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('motion-off');
+export const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('motion-off');
 /** The button that was pressed is gone, so the keyboard goes on with the next one. */
 function useNextFocus(step: unknown, find: string) {
   const box = useRef<HTMLDivElement>(null), first = useRef(true);

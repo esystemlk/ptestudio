@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { answerSeconds, asked, check, due, huntParts, isBuilt, lessons, needSeconds, readSeconds, review, runSeconds, score90, stars } from './grammar.ts';
 import { allLevels, askedLevel, LEVELS, levels, listen, runRound } from './grammar-levels.ts';
+import { STEPS, videos } from './grammar-video.ts';
+import { times } from './grammar-video-times.ts';
 
 test('every grammar question can be answered', () => {
   assert.equal(lessons.length, 12);
@@ -79,4 +82,10 @@ test('Hell Run asks five different games and nothing twice', () => {
 test('every clock gives enough time, and big questions get more', () => {
   for (const { key, item } of allLevels()) { const n = needSeconds(item), a = answerSeconds(item); assert.ok(n >= 25 && a >= 60 && a <= 120 && a >= n, `${key} needs ${n}, gets ${a}`); assert.equal(runSeconds(1, item), a); assert.equal(runSeconds(30, item), n); }
   for (const x of listen.hell) assert.ok(answerSeconds(x) >= 80);
+});
+test('every line of every video has its clip and the time of each word', () => {
+  for (const [id, steps] of Object.entries(videos)) {
+    assert.equal(steps.length, STEPS.length, id);
+    steps.flat().forEach(([say], n) => { const clip = `${id}-${n + 1}`, [secs, starts] = times[clip] ?? [0, []]; assert.equal(starts.length, say.split(' ').length, clip); assert.ok(starts.every((s, i) => s < secs && s >= (starts[i - 1] ?? 0)), clip); assert.ok(existsSync(`public/grammar/video/${clip}.mp3`), clip); });
+  }
 });

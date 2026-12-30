@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { answerSeconds, asked, check, due, lessons, readSeconds, review, runSeconds, score90, stars, type Asked, type Item, type Lesson, type Wrong } from '@/lib/grammar';
 import { allLevels, askedLevel, CLEAR, LEVELS, levels, runRound, type LevelId } from '@/lib/grammar-levels';
 import { Play } from './games';
+import { hasVideo, Video } from './video/player';
 import './grammar.css';
 
 type Best = Record<string, number>;
@@ -78,6 +79,14 @@ function Foot({ over, right, late, n, why, next, onNext }: { over: boolean; righ
   return <div className={`gm-foot ${over ? (right ? 'yes' : 'no') : ''}`} role="status">{over && <><svg viewBox="0 0 24 24" aria-hidden="true"><path d={right ? 'M5 13l5 5L19 7' : 'M6 6l12 12M18 6L6 18'} /></svg><p><b>{right ? ['Yes!', 'Correct!', 'You got it!'][n % 3] : late ? 'Time is up.' : 'Not this time.'}</b>{why}</p><button className="gm-go" ref={go} onClick={onNext}>{next}</button></>}</div>;
 }
 
+/** The video of a lesson, its rules, and the games. */
+function Watch({ lesson, best, onGo }: { lesson: Lesson; best: Best; onGo: () => void }) {
+  const [seen, setSeen] = useState(false);
+  return <section className="gm-stage see"><h2>{lesson.title}</h2><Video id={lesson.id} title={lesson.title} auto={best[lesson.id] === undefined} onEnd={() => setSeen(true)} />
+    <div className="gm-row"><button className={`gm-go ${seen ? 'gv-lit' : ''}`} onClick={onGo}>Play the lesson</button></div>
+    <ul className="gm-points">{lesson.points.map(([rule, example]) => <li key={rule}>{rule}<b>{example}</b></li>)}</ul>{levels[lesson.id] && <Levels id={lesson.id} best={best} />}</section>;
+}
+// shortcut: the short animation of lessons without a video, remove it when all 12 videos are made
 function See({ lesson, best, onGo }: { lesson: Lesson; best: Best; onGo: () => void }) {
   const see = lesson.see, [after, setAfter] = useState(false), [take, setTake] = useState(0), els = useRef<(HTMLElement | null)[]>([]), was = useRef<{ x: number; y: number }[]>([]);
   useEffect(() => { setAfter(false); const t = setTimeout(() => { was.current = els.current.map(e => ({ x: e?.offsetLeft ?? 0, y: e?.offsetTop ?? 0 })); setAfter(true); }, 1500); return () => clearTimeout(t); }, [take]);
@@ -110,7 +119,7 @@ function Run({ all, lesson, level, best = {}, onAnswer, onEnd, practiceHref }: {
   const start = (list: Asked[]) => { setItems(list); setMarks([]); setQuiet(-1); setAt(list === whole ? first : 0); setTake(take + 1); setRuleAt([]); };
   const Back = level ? <a className="gm-back" href={`#${home.id}`}>← {home.title}</a> : <a className="gm-back" href="#">← All lessons</a>;
   if (at < 0 && level) return <>{Back}<section className="gm-stage hell"><h2>Hell <Flame /></h2><Hearts n={HEARTS} /><p className="gm-big">3 hearts. No hints.</p><p>{lesson ? 'First you get time to read. Then the clock gives you' : 'The clock waits while the sound plays. Then you get time to look at the words, and'} 60 to 120 seconds to answer. Big questions get more. A wrong answer costs one heart. Finish with a heart left to win the flame.</p><button className="gm-go" onClick={() => setAt(0)}>I’m ready</button></section></>;
-  if (at < 0) return <>{Back}<See lesson={lesson!} best={best} onGo={() => setAt(0)} /></>;
+  if (at < 0) { const First = hasVideo(lesson!.id) ? Watch : See; return <>{Back}<First lesson={lesson!} best={best} onGo={() => setAt(0)} /></>; }
 
   if (at >= items.length) {
     const good = marks.filter(Boolean).length, n = stars(score90(good, items.length)), missed = items.filter((_, i) => marks[i] === false), begin = !lesson && onEnd ? lessons.find(l => missed.some(q => q.key.startsWith(l.id + ':'))) ?? lessons[0] : null;
