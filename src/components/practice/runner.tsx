@@ -23,10 +23,10 @@ import { KeepResult } from './keep';
 import { Recorder, type Answer } from './recorder';
 
 /** Written answers. Outside min to max the real exam gives zero, so it is not sent (a credit would be wasted). */
-const WRITING: Record<string, { min: number; max: number; aim: string; path: string }> = {
-  'write-essay': { min: 120, max: 380, aim: '200 to 300 words', path: '/api/score-essay' },
-  'summarize-written-text': { min: 5, max: 75, aim: 'one sentence, 5 to 75 words', path: '/api/score-swt' },
-  'summarize-spoken-text': { min: 40, max: 100, aim: '50 to 70 words', path: '/api/score-sst' },
+const WRITING: Record<string, { min: number; max: number; aim: string; time: number; path: string }> = {
+  'write-essay': { min: 120, max: 380, aim: '200 to 300 words', time: 20, path: '/api/score-essay' },
+  'summarize-written-text': { min: 5, max: 75, aim: 'one sentence, 5 to 75 words', time: 10, path: '/api/score-swt' },
+  'summarize-spoken-text': { min: 40, max: 100, aim: '50 to 70 words', time: 10, path: '/api/score-sst' },
 };
 const HELP: Record<string, string> = {
   'read-aloud': 'Read the passage aloud. Focus on clear words, natural phrasing and a steady pace.', 'repeat-sentence': 'Listen to the sentence, then repeat it exactly.',
@@ -69,13 +69,13 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   const [model, setModel] = useState(false), [busy, setBusy] = useState(false), [recording, setRecording] = useState(false), [focus, setFocus] = useState(false);
   const [problem, setProblem] = useState<{ text: string; credits: boolean } | null>(null);
   const [keep, setKeep] = useState<{ data: Saved; audio?: Blob } | null>(null);
-  const [wait, setWait] = useState(task.id === 'respond-to-situation' ? 3 : 0);
+  const [wait, setWait] = useState(heard ? 3 : 0);
   const region = useRef<HTMLDivElement>(null), latest = useRef(pte), answerId = useRef(''), alive = useRef(true);
   latest.current = pte;
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { if (done) return; const t = setInterval(() => setSeconds(s => s + 1), 1000); return () => clearInterval(t); }, [done]);
-  // A situation starts by itself after 3 seconds, unless the student has already started something.
+  // The recording starts by itself after 3 seconds, unless the student has already started something.
   const { play, state: sound } = prompt, touched = sound !== 'idle' || recording || !!answer || !!done;
   useEffect(() => {
     if (!wait) return;
@@ -169,7 +169,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
         {mic && <Recorder key={attempt} task={task.id} prompt={heard ? prompt : undefined} answer={answer} onAnswer={newAnswer} onBusy={setRecording} disabled={busy} />}
         {(writing || dictation) && <div className="practice-answer"><label htmlFor="written-answer">Your answer</label>
           <textarea className="answer-area" id="written-answer" rows={dictation ? 3 : task.id === 'write-essay' ? 14 : 6} placeholder={dictation ? 'Type the sentence here…' : 'Start writing here…'} value={text} disabled={busy || (graded && dictation)} spellCheck={false} autoCorrect="off" onChange={e => write(e.target.value)} />
-          <div className="word-count">{words(text)} words{writing ? ` · aim for ${writing.aim}` : ''}</div>
+          <div className="word-count">{words(text)} words{writing ? ` · aim for ${writing.aim} · ${writing.time} minutes in the exam` : ''}</div>
           {task.id === 'write-essay' && <label className="model-choice"><input type="checkbox" checked={model} disabled={busy} onChange={e => setModel(e.target.checked)} /> Also write me a model essay</label>}</div>}
         {!task.ai && !dictation && <AutoAnswer key={attempt} task={task} q={q} graded={graded} onMark={setMark} />}
 

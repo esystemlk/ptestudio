@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStudio } from '../studio';
 import { Icon } from '../ui';
+import { closeTone, startTone, wakeTone } from '@/lib/start-tone';
 import type { Prompt } from './audio';
 
-/** Seconds to prepare and to speak, the same as smartlabs.lk. */
+/** Seconds to prepare and to speak, as in the real exam and on smartlabs.lk. */
 export const TIMES: Record<string, [prep: number, record: number]> = {
-  'read-aloud': [35, 40], 'repeat-sentence': [2, 15], 'describe-image': [25, 40], 'retell-lecture': [10, 40],
-  'answer-short-question': [2, 10], 'summarize-group-discussion': [10, 40], 'respond-to-situation': [20, 40],
+  'read-aloud': [35, 40], 'repeat-sentence': [0, 15], 'describe-image': [25, 40], 'retell-lecture': [10, 40],
+  'answer-short-question': [0, 10], 'summarize-group-discussion': [10, 120], 'respond-to-situation': [10, 40],
 };
 export interface Answer { blob: Blob; source: 'microphone' | 'upload' }
 type Phase = 'idle' | 'listening' | 'prep' | 'recording';
@@ -20,7 +21,7 @@ export function Recorder({ task, prompt, answer, onAnswer, onBusy, disabled }: {
   const run = useRef(0), timer = useRef<ReturnType<typeof setInterval>>(), stream = useRef<MediaStream | null>(null), media = useRef<MediaRecorder | null>(null), file = useRef<HTMLInputElement>(null);
 
   const release = useCallback(() => { clearInterval(timer.current); stream.current?.getTracks().forEach(t => t.stop()); stream.current = null; }, []);
-  useEffect(() => () => { run.current++; if (media.current) media.current.onstop = null; release(); }, [release]);
+  useEffect(() => () => { run.current++; if (media.current) media.current.onstop = null; release(); closeTone(); }, [release]);
   useEffect(() => { onBusy(phase !== 'idle'); }, [phase, onBusy]);
   useEffect(() => {
     if (!answer) { setUrl(''); return; }
@@ -50,8 +51,17 @@ export function Recorder({ task, prompt, answer, onAnswer, onBusy, disabled }: {
   };
   const finish = () => { if (media.current?.state === 'recording') media.current.stop(); };
 
+  /** The beep that means "speak now", then the recording. */
+  const open = async () => {
+    const me = run.current;
+    clearInterval(timer.current); setLeft(0); setPhase('prep');
+    await startTone();
+    if (me === run.current) record();
+  };
+
   const start = async () => {
     const me = ++run.current;
+    wakeTone(); // inside the tap: iPhones allow no beep later without it
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return toast('This browser cannot record. Upload a recording instead.');
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -65,11 +75,12 @@ export function Recorder({ task, prompt, answer, onAnswer, onBusy, disabled }: {
       if (me !== run.current) return;
       if (!heard) { release(); setPhase('idle'); return; }
     } else prompt?.stop();
-    setPhase('prep'); countdown(prep, record);
+    if (!prep) return void open();
+    setPhase('prep'); countdown(prep, () => void open());
   };
 
   const cancel = () => { run.current++; prompt?.stop(); release(); setPhase('idle'); };
-  const tap = () => { if (phase === 'recording') finish(); else if (phase === 'prep') { clearInterval(timer.current); record(); } else if (phase === 'idle') void start(); };
+  const tap = () => { if (phase === 'recording') finish(); else if (phase === 'prep') { if (left) void open(); } else if (phase === 'idle') void start(); };
 
   const upload = async (f?: File) => {
     if (file.current) file.current.value = '';
@@ -83,9 +94,9 @@ export function Recorder({ task, prompt, answer, onAnswer, onBusy, disabled }: {
     onAnswer({ blob: f, source: 'upload' });
   };
 
-  const status = phase === 'listening' ? 'Listen carefully…' : phase === 'prep' ? `Get ready. Recording starts in ${left} s. Tap to start now.`
+  const status = phase === 'listening' ? 'Listen carefully…' : phase === 'prep' ? (left ? `Get ready. Recording starts in ${left} s. Tap to start now.` : 'Speak after the beep.')
     : phase === 'recording' ? `Recording, ${left} s left. Tap to finish.` : answer ? 'Your answer is ready. Listen to it, then check it, or tap to record again.'
-      : `Ready when you are. Tap to start: ${prompt && !prompt.played ? 'the recording plays, then you get' : 'you get'} ${prep} s to prepare and ${limit} s to speak.`;
+      : `Ready when you are. Tap to start: ${prompt && !prompt.played ? 'the recording plays, then you get' : 'you get'} ${prep ? `${prep} s to prepare and ` : ''}${limit} s to speak after the beep.`;
   return <div className={`record-control ${phase === 'recording' ? 'is-recording' : ''}`}>
     <div className="waveform" aria-hidden="true">{bars.map((style, i) => <i key={i} style={style} />)}</div>
     <button className="record-button" onClick={tap} disabled={disabled || phase === 'listening'} aria-label={phase === 'recording' ? 'Stop recording' : phase === 'prep' ? 'Start recording now' : 'Start'}><Icon name={phase === 'recording' ? 'stop' : 'mic'} /></button>

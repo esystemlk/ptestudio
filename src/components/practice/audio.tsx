@@ -53,7 +53,8 @@ export function usePrompt(task: Task, q: Question) {
         }
       }
       if (!live()) return false;
-      setProgress(1); await beep(audio);
+      setProgress(1);
+      if (task.section === 'listening') await beep(audio); // in speaking, a beep means "speak now", so only the recorder makes it
       if (!live()) return false;
       setState('idle'); setPlayed(true);
       return true;
