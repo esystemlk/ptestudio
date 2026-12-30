@@ -13,7 +13,22 @@ export type Item =
   | { k: 'fix'; text: string; wrong: number; right: string; why: string }
   | { k: 'sort'; baskets: string[]; words: [string, number][]; why: string }
   | { k: 'time'; text: string; when: 0 | 1 | 2; why: string }
-  | { k: 'speed'; cards: [text: string, right?: string][]; why: string };
+  | { k: 'speed'; cards: [text: string, right?: string][]; why: string }
+  /** Word Rain. true: catch this word. */
+  | { k: 'rain'; ask: string; words: [string, boolean][]; why: string }
+  /** Keep It Going. A part with one text is given; in the others the first one is right. Every wrong one must be wrong after the words before it, whatever comes next. */
+  | { k: 'chain'; parts: string[][]; end?: string; why: string }
+  | { k: 'link'; pairs: [string, string][]; why: string }
+  /** Mistake Hunt. A mistake is written [wrong|right|another wrong one]. */
+  | { k: 'hunt'; text: string; why: string }
+  /** from: the word to change, like "slow" for "slowly". */
+  | { k: 'type'; text: string; answer: string; from?: string; why: string }
+  /** Time Dial. In options the first one is right. */
+  | { k: 'dial'; turns: { text: string; when: 0 | 1 | 2; options: string[] }[]; why: string }
+  /** Stack It: sentences in the right order. *Clue words* are marked. */
+  | { k: 'stack'; lines: string[]; why: string }
+  /** Squeeze It. [Words like this] can go, everything else must stay. */
+  | { k: 'squeeze'; text: string; why: string };
 export interface Lesson {
   id: string; title: string; line: string; colour: string;
   /** The animated card. `from` becomes `to`; `at` is the place before the words move. */
@@ -407,8 +422,13 @@ export const check = (): Asked[] => lessons.map(l => asked(l).find(q => q.tag &&
 export type Wrong = Record<string, string>;
 export const review = (wrong: Wrong, key: string, right: boolean, today: string): Wrong => { const { [key]: _, ...rest } = wrong; return right ? rest : { ...rest, [key]: today }; };
 /** The ones that come back now: they went wrong before today. */
-export const due = (wrong: Wrong, today: string): Asked[] => lessons.flatMap(asked).filter(q => wrong[q.key] && wrong[q.key] !== today);
+export const due = (wrong: Wrong, today: string, more: Asked[] = []): Asked[] => [...lessons.flatMap(asked), ...more].filter(q => wrong[q.key] && wrong[q.key] !== today);
 
+/** The words of a Mistake Hunt. A mistake has options, and `text` is then only what follows it, like a comma. */
+export const huntParts = (text: string) => (text.match(/\[[^\]]+\]\S*|\S+/g) ?? []).map(t => { const m = t.match(/^\[(.+)\](.*)$/); return { text: m ? m[2] : t, options: m ? m[1].split('|') : [] }; });
+
+/** Seconds to read a question before the clock starts: about 85 words a minute, for people who read English as a second language. */
+export const readSeconds = ({ why: _, ...item }: Item) => Math.min(60, Math.max(20, Math.round(JSON.stringify(item).split(/[\s,|]+/).length * 0.7)));
 export const buildText = (words: string[], end = '.') => { const s = words.join(' '); return s[0].toUpperCase() + s.slice(1) + end; };
 /** order: the tile numbers in the student's order. */
 export const isBuilt = (item: Extract<Item, { k: 'build' }>, order: number[]) => [item.tiles.map((_, i) => i), ...(item.alt ?? [])].some(a => a.length === order.length && a.every((x, i) => x === order[i]));

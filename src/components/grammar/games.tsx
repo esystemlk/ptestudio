@@ -1,17 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { buildText, isBuilt, TIMES, type Item, type Kind } from '@/lib/grammar';
+import { Chain, Dial, Hunt, LinkUp, Order, Rain, shuffle, Squeeze, Stack, TypeIt, type Props } from './more-games';
 import { useTiles } from './use-tiles';
 
-/** done is called once, with whether the answer was right. */
-interface Props<K extends Item['k']> { item: Extract<Item, { k: K }>; done: (right: boolean) => void; over: boolean }
-const shuffle = <T,>(list: T[]) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const KINDS: Kind[] = ['noun', 'verb', 'adjective', 'adverb'];
 /** A basket for a kind of word has the colour of that kind. Any other basket has a colour that means nothing. */
 const paint = (name: string, i: number) => KINDS.find(k => k === name.toLowerCase()) ?? ['gm-sky', 'gm-lime'][i % 2];
-const Order = ({ text }: { text: string }) => <p className="gm-order">{text}</p>;
 
-export function Play({ item, done, over }: { item: Item; done: (right: boolean) => void; over: boolean }) {
+/** hint: Type It gives the first letter. fall: seconds a word needs to land in Word Rain. */
+export function Play({ item, done, over, hint = true, fall = 7 }: { item: Item; done: (right: boolean) => void; over: boolean; hint?: boolean; fall?: number }) {
   const p = { done, over };
   switch (item.k) {
     case 'build': return <Build item={item} {...p} />;
@@ -21,6 +19,14 @@ export function Play({ item, done, over }: { item: Item; done: (right: boolean) 
     case 'sort': return <Sort item={item} {...p} />;
     case 'time': return <Time item={item} {...p} />;
     case 'speed': return <Speed item={item} {...p} />;
+    case 'rain': return <Rain item={item} {...p} fall={fall} />;
+    case 'chain': return <Chain item={item} {...p} />;
+    case 'link': return <LinkUp item={item} {...p} />;
+    case 'hunt': return <Hunt item={item} {...p} />;
+    case 'type': return <TypeIt item={item} {...p} hint={hint} />;
+    case 'dial': return <Dial item={item} {...p} />;
+    case 'stack': return <Stack item={item} {...p} />;
+    case 'squeeze': return <Squeeze item={item} {...p} />;
   }
 }
 
@@ -43,7 +49,7 @@ function Drop({ item, done, over }: Props<'drop' | 'bridge'>) {
   const [words] = useState(() => shuffle(item.options)), [pick, setPick] = useState(-1), [a, b] = item.text.split('{}'), right = words[pick] === item.options[0], bridge = item.k === 'bridge';
   const choose = (i: number) => { if (over || pick >= 0) return; setPick(i); done(words[i] === item.options[0]); };
   const tile = useTiles((t, place) => place === 'gap' && choose(t));
-  const gap = <span className={`gm-gap ${pick >= 0 ? (right ? 'is-right' : 'is-wrong') : ''}`} data-drop="gap" aria-label={pick >= 0 ? undefined : 'gap'}>{pick >= 0 ? <>{!right && <s>{words[pick]}</s>}<b>{item.options[0]}</b></> : bridge ? '?' : ' '}</span>;
+  const gap = <span className={`gm-gap ${over ? (right ? 'is-right' : 'is-wrong') : ''}`} data-drop="gap" aria-label={over ? undefined : 'gap'}>{over ? <>{!right && pick >= 0 && <s>{words[pick]}</s>}<b>{item.options[0]}</b></> : bridge ? '?' : ' '}</span>;
   return <><Order text={bridge ? 'Which word joins the two ideas?' : 'Drag the right word into the gap, or tap it.'} />
     {bridge ? <div className="gm-bridge"><span>{a.trim()}</span>{gap}<span>{b.trim()}</span></div> : <p className="gm-text">{a}{gap}{b}</p>}
     <div className="gm-tray" role="group" aria-label="Words to choose from">{words.map((w, i) => <button key={w} className={`gm-tile ${bridge ? 'link' : 'gm-sky'} ${i === pick ? 'hole' : ''}`} disabled={over} {...tile(i, () => choose(i))}>{w}</button>)}</div></>;
@@ -51,7 +57,7 @@ function Drop({ item, done, over }: Props<'drop' | 'bridge'>) {
 
 function Pick({ item, done, over }: Props<'pick'>) {
   const [words] = useState(() => shuffle(item.options)), [pick, setPick] = useState(-1);
-  return <><Order text={item.ask} /><div className="gm-picks">{words.map((w, i) => <button key={w} className={`gm-pick ${over ? (w === item.options[0] ? 'is-right' : i === pick ? 'is-wrong' : 'off') : ''}`} disabled={over} onClick={() => { setPick(i); done(w === item.options[0]); }}><b aria-hidden="true">{'ABC'[i]}</b>{w}</button>)}</div></>;
+  return <><Order text={item.ask} /><div className="gm-picks">{words.map((w, i) => <button key={w} className={`gm-pick ${over ? (w === item.options[0] ? 'is-right' : i === pick ? 'is-wrong' : 'off') : ''}`} disabled={over} onClick={() => { setPick(i); done(w === item.options[0]); }}><b aria-hidden="true">{'ABCD'[i]}</b>{w}</button>)}</div></>;
 }
 
 function Fix({ item, done, over }: Props<'fix'>) {
