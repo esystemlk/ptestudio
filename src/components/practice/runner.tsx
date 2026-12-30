@@ -165,6 +165,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
           {problem && <div className="notice problem" role="alert"><span>{problem.text}</span>{problem.credits && <Link className="button small" href="/credits">See credits</Link>}</div>}
           {done?.kind === 'ai' && <FeedbackPanel f={done.f} />}
           {done?.kind === 'auto' && <Panel good={done.mark.got === done.mark.of} title={done.mark.got === done.mark.of ? 'All correct!' : done.mark.got ? 'Good try. Look at the marked answers.' : 'Not this time. Look at the marked answers.'} score={`${done.mark.got}/${done.mark.of}`} />}
+          {done?.kind === 'auto' && done.mark.got < done.mark.of && (task.id === 'rw-fill-in-the-blanks' || task.id === 'fill-in-the-blanks') && <p className="note-text">Grammar can fix this. <Link href="/grammar">Play an 8-minute grammar lesson</Link>.</p>}
           {done?.kind === 'words' && <Panel good={done.r.accuracy >= 90} title={done.r.accuracy === 100 ? 'Every word is right!' : 'Look at the marked words.'} score={`${done.r.correctWords}/${done.r.totalWords}`}><Words list={done.r.analysis} /></Panel>}
           {done?.kind === 'peek' && <Panel good={false} title="Here is the answer. Try it yourself next time.">{dictation && <p className="note-text">{q.text}</p>}</Panel>}
           {graded && audio && !dictation && <details className="script"><summary>What the recording says</summary><p>{script(task, q)}{task.id === 'select-missing-word' ? ` ${q.correctAnswer}.` : ''}</p></details>}
