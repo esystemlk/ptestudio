@@ -35,7 +35,7 @@ export const HELP: Record<string, string> = {
   'answer-short-question': 'Listen to the question and answer in one or a few words.', 'summarize-group-discussion': 'Listen to the discussion, then summarise what each speaker said.',
   'respond-to-situation': 'Read and listen to the situation, then say what you would say in real life.', 'summarize-written-text': 'Read the passage, then write one sentence that covers its main points.',
   'write-essay': 'Read the topic and write a clear response in paragraphs, with reasons and examples.', 'rw-fill-in-the-blanks': 'Choose the word that fits each gap best.',
-  'reading-mcq-multiple': 'Read the passage and choose every answer that is right.', 'reorder-paragraphs': 'Use the arrows to put the paragraphs in a logical order.',
+  'reading-mcq-multiple': 'Read the passage and choose every answer that is right.', 'reorder-paragraphs': 'Drag the paragraphs into a logical order.',
   'fill-in-the-blanks': 'Fill each gap with a word from the list. Some words are extra.', 'reading-mcq-single': 'Read the passage and choose the one best answer.',
   'summarize-spoken-text': 'Listen to the lecture, then write a short summary of it.', 'write-from-dictation': 'Listen to the sentence and type it exactly.',
   'listening-mcq-multiple': 'Listen to the recording and choose every answer that is right.', 'listening-fill-in-the-blanks': 'Listen and type the missing words.',

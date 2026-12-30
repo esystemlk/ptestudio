@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { markBlanks, markChoices, markOrder, wrongWords, type Mark } from '@/lib/mark';
 import { numbered, script, type Question } from '@/lib/questions';
 import type { Task } from '@/lib/tasks';
+import { OrderList } from './order';
 
 /** graded: show the right answers and stop editing. onMark gets null until there is an answer to check. */
 interface Props { task: Task; q: Question; graded: boolean; onMark: (m: Mark | null) => void }
@@ -84,9 +85,9 @@ function Order({ q, graded, onMark }: Props) {
   const correct = useMemo(() => q.paragraphs ?? [], [q]);
   const [items, setItems] = useState(() => { const s = shuffle(correct); return s.length > 1 && s.every((x, i) => x === correct[i]) ? [...s.slice(1), s[0]] : s; });
   useMark(onMark, true, () => markOrder(items, correct), () => numbered(items), [items]);
-  const move = (i: number, by: number) => { const a = [...items]; [a[i], a[i + by]] = [a[i + by], a[i]]; setItems(a); };
-  return <><div>{items.map((text, i) => <div className={`reorder-item ${graded ? (correct[i] === text ? 'right' : 'wrong') : ''}`} key={text}><b>{i + 1}</b><span>{text}</span>
-    {graded ? <small>Correct place: {correct.indexOf(text) + 1}</small> : <><button type="button" disabled={!i} aria-label={`Move paragraph ${i + 1} up`} onClick={() => move(i, -1)}>↑</button><button type="button" disabled={i === items.length - 1} aria-label={`Move paragraph ${i + 1} down`} onClick={() => move(i, 1)}>↓</button></>}</div>)}</div></>;
+  if (!graded) return <OrderList items={items.map(text => ({ id: text, text }))} onChange={setItems} />;
+  return <div>{items.map((text, i) => <div className={`reorder-item ${correct[i] === text ? 'right' : 'wrong'}`} key={text}><b>{i + 1}</b><span>{text}</span>
+    <small>Correct place: {correct.indexOf(text) + 1}</small></div>)}</div>;
 }
 
 function Highlight({ task, q, graded, onMark }: Props) {

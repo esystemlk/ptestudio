@@ -12,7 +12,7 @@ import { useStudio } from '../studio';
 import { Heading, Icon, Loading } from '../ui';
 
 const GAPS = findTask('rw-fill-blanks')!, ORDER = findTask('reorder-paragraphs')!, BANK = findTask('fill-blanks')!;
-const HELP: Record<string, string> = { [GAPS.id]: 'Choose the word that fits each gap best.', [ORDER.id]: 'Use the arrows to put the paragraphs in a logical order.', [BANK.id]: 'Fill each gap with a word from the list.' };
+const HELP: Record<string, string> = { [GAPS.id]: 'Choose the word that fits each gap best.', [ORDER.id]: 'Drag the paragraphs into a logical order.', [BANK.id]: 'Fill each gap with a word from the list.' };
 
 const Item = memo(function Item({ task, q, n, graded, onMark }: { task: Task; q: Question; n: number; graded: boolean; onMark: (id: string, m: Mark | null) => void }) {
   const mark = useCallback((m: Mark | null) => onMark(q.id, m), [onMark, q.id]);

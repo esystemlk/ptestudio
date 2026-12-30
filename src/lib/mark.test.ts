@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { markBlanks, markChoices, markOrder, score90, total, wrongWords } from './mark.ts';
 import { speechParts } from './speech.ts';
+import { moved } from './use-order-drag.ts';
 import { scoreWfd } from './wfd.ts';
 
 test('marking', () => {
@@ -30,4 +31,9 @@ test('long recordings are read in full', () => {
 
 test('a whole test counts empty questions as lost marks', () => {
   assert.deepEqual(total([{ q: { blanks: [1, 2] }, mark: { got: 1, of: 2 } }, { q: { paragraphs: [1, 2, 3] }, mark: null }, { q: { correctWords: [1] } }]), { got: 1, of: 5 });
+});
+
+test('a dragged paragraph lands where it is dropped', () => {
+  assert.deepEqual(moved(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(moved(['a', 'b', 'c', 'd'], 3, 0), ['d', 'a', 'b', 'c']);
 });

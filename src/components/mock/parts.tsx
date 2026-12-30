@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, useEffect } from 'react';
 import { clock, wordCount, type Answer, type FullQuestion } from '@/lib/mock';
+import { OrderList } from '../practice/order';
 
 export function RunHeader({ text, done, total, left, share, label, onExit }: { label?: string; text: string; done: number; total: number; left: number; share: number; onExit: () => void }) {
   return <div className="mock-runner-header"><span>{text}</span><div className="tiny-progress"><i style={{ width: `${(done / total) * 100}%` }} /></div>
@@ -24,9 +25,7 @@ export function MockAnswer({ q, value, onChange }: { q: FullQuestion; value: Ans
 
   if (q.paragraphs) {
     const order = list.length ? list : q.paragraphs.map(p => p.id);
-    const move = (i: number, by: number) => { const a = [...order]; [a[i], a[i + by]] = [a[i + by], a[i]]; onChange(a); };
-    return <div>{order.map((id, i) => <div className="reorder-item" key={id}><b>{i + 1}</b><span>{q.paragraphs!.find(p => p.id === id)?.text}</span>
-      <button type="button" disabled={!i} aria-label={`Move paragraph ${i + 1} up`} onClick={() => move(i, -1)}>↑</button><button type="button" disabled={i === order.length - 1} aria-label={`Move paragraph ${i + 1} down`} onClick={() => move(i, 1)}>↓</button></div>)}</div>;
+    return <OrderList items={order.map(id => ({ id, text: q.paragraphs!.find(p => p.id === id)?.text ?? '' }))} onChange={onChange} />;
   }
   if (Array.isArray(q.text)) {
     const picked = Array.isArray(value) ? value as number[] : [];
