@@ -43,10 +43,6 @@ export const creatures=['Kitten','Puppy','Bunny','Panda','Fox','Frog','Tiger','K
 /** Picture characters, in /studio/faces. Their saved number starts after the 120 drawn ones, so nobody's saved character changes. */
 export const faces=['Leopard','Peacock','Monkey','Deer','Cat','Dog','Tiger','Panda','Koala','Lion','Sloth bear','Red panda']
 export const DRAWN=120
-/** The skill team, in /studio/team. `task` is the practice that trains the skill. */
-export const team=[['squirrel','Words','rw-fill-in-the-blanks'],['parrot','Sounds','repeat-sentence'],['otter','Flow','read-aloud'],['hare','Ears and spelling','write-from-dictation'],['elephant','Notes','retell-lecture'],['owl','Fast reading','reading-mcq-single'],['fox','Writing steps','write-essay']] as const
-const coaches: Record<string,(typeof team)[number][0]>={'describe-image':'otter','respond-to-situation':'otter','answer-short-question':'squirrel','fill-in-the-blanks':'squirrel','reading-mcq-multiple':'owl','reorder-paragraphs':'owl','summarize-written-text':'fox','listening-fill-in-the-blanks':'hare','highlight-incorrect-words':'hare','select-missing-word':'hare'}
-export const coachOf=(task:string)=>team.find(t=>t[2]===task)?.[0]??coaches[task]??'elephant'
 export const looks=['Classic','Royal','Bookworm','Music','Blossom','Party']
 /** Inner SVG of character n (0-119), viewBox 0 0 100 100. */
 export function portrait(n: number): string{

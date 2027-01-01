@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
-import { coachOf } from '@/lib/art';
+import { partFor } from '@/lib/training';
 import * as feedback from '@/lib/feedback';
 import { poolsFor } from '@/lib/credits';
 import { recordAttempt } from '@/lib/history';
@@ -138,7 +138,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   };
   const again = () => { setAttempt(a => a + 1); setDone(null); setKeep(null); setMark(null); setAnswer(null); setProblem(null); setSeconds(0); if (dictation) setText(''); };
 
-  const section = sections.find(s => s.id === task.section)!, graded = !!done, who = coachOf(task.id);
+  const section = sections.find(s => s.id === task.section)!, graded = !!done, part = partFor(task.id), who = part?.who;
   const pools = poolsFor(credits, task), left = pools.reduce((t, c) => t + c.paid, 0);
   const image = q.imageUrl || (q.svg ? `data:image/svg+xml,${encodeURIComponent(q.svg)}` : '');
 
@@ -169,6 +169,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
           {done?.kind === 'auto' && done.mark.got < done.mark.of && (task.id === 'rw-fill-in-the-blanks' || task.id === 'fill-in-the-blanks') && <p className="note-text">Grammar can fix this. <Link href="/grammar">Play an 8-minute grammar lesson</Link>.</p>}
           {done?.kind === 'words' && <Panel who={who} good={done.r.accuracy >= 90} title={done.r.accuracy === 100 ? 'Every word is right!' : 'Look at the marked words.'} score={`${done.r.correctWords}/${done.r.totalWords}`}><Words list={done.r.analysis} /></Panel>}
           {done?.kind === 'peek' && <Panel good={false} title="Here is the answer. Try it yourself next time.">{dictation && <p className="note-text">{q.text}</p>}</Panel>}
+          {done && part && <p className="note-text"><Link className="button secondary small" href={`/training#${part.id}`}>Train this skill: {part.name}</Link></p>}
           {graded && audio && !dictation && <details className="script"><summary>What the recording says</summary><p>{script(task, q)}{task.id === 'select-missing-word' ? ` ${q.correctAnswer}.` : ''}</p></details>}
           {keep && <LeoCard key={`leo${keep.data.answer}${attempt}`} data={keep.data} />}
           {keep && <KeepResult key={keep.data.answer + attempt} {...keep} />}

@@ -8,7 +8,7 @@ import { PushCard } from '@/components/push';
 import { useStudio } from '@/components/studio';
 import { Award, Bird, Icon, Pic } from '@/components/ui';
 import { api } from '@/lib/api';
-import { team } from '@/lib/art';
+import { PARTS } from '@/lib/training';
 import { countDone, currentStreak, dayKey, level, missions } from '@/lib/progress';
 import { sections, tasks } from '@/lib/tasks';
 
@@ -64,9 +64,9 @@ export default function Overview() {
     <LeoHome />
     <div className="hello"><h2>Practise by skill</h2><Link className="text-button" href="/practice">All {tasks.length} tasks →</Link></div>
     <div className="shelves">{sections.map((s, n) => <button key={s.id} onClick={() => open(`${s.name} practice`, <SkillTasks id={s.id} />)}><Bird n={n} /><b>{s.name} <i>↗</i></b><span>{tasks.filter(t => t.section === s.id).length} task types</span></button>)}</div>
-    <div className="hello"><h2>Train a skill</h2><small>Meet the team</small></div>
-    <div className="team">{team.map(([who, skill, id]) => <Link key={who} className={who} href={`/practice/${id}`}><Pic name={`team/${who}-hello`} /><b>{skill}</b><span>{tasks.find(t => t.id === id)!.name}</span></Link>)}
-      <Link className="daily" href="/plan"><Pic name="pip/plan" /><b>Today’s plan</b><span>Pip picks for you</span></Link></div>
+    <div className="hello"><h2>Train a skill</h2><Link className="text-button" href="/training">All training ↗</Link></div>
+    <div className="team">{PARTS.map(p => <Link key={p.id} className={p.who} href={`/training#${p.id}`}><Pic name={`team/${p.who}-hello`} /><b>{p.name}</b><span>{p.line}</span></Link>)}
+      <Link className="daily" href="/training#daily"><Pic name="pip/plan" /><b>Daily 10</b><span>Ten short questions. Pip picks them for you.</span></Link></div>
     <div className="lower">
       <section><div className="hello"><h2>Daily missions</h2><small>+20 XP each</small></div>
         {missions.map(m => { const n = Math.min(m.goal, countDone(pte, m.id, today)); return <Link className="mission" key={m.id} href={`/practice/${m.id}`}><Award n={m.art} /><b>{m.title}</b><progress max={m.goal} value={n} aria-label={`${m.title} progress`} />{n}/{m.goal}</Link>; })}</section>

@@ -53,7 +53,7 @@ function Hear({ item, done, over, onSound }: Props<'hear'> & { onSound?: (busy: 
     order={`Listen. Then build the sentence with ${heard.length} words.${item.extra.length ? ` ${item.extra.length} words do not belong.` : ''}`}><Player clip={item.clip} plays={over ? 0 : item.plays} onSound={onSound} /></Build>;
 }
 /** plays: 0 is no limit. onSound: true while the sound loads or plays, so a clock can wait. */
-function Player({ clip, plays, onSound }: { clip: string; plays: number; onSound?: (busy: boolean) => void }) {
+export function Player({ clip, plays, onSound, folder = 'grammar' }: { clip: string; plays: number; folder?: string; onSound?: (busy: boolean) => void }) {
   const audio = useRef<HTMLAudioElement>(null), [on, setOn] = useState(false), [used, setUsed] = useState(0), [note, setNote] = useState(''), left = plays ? plays - used : 1;
   const play = (rate: number) => {
     const a = audio.current; if (!a) return;
@@ -62,7 +62,7 @@ function Player({ clip, plays, onSound }: { clip: string; plays: number; onSound
     a.play().then(() => { setNote(''); setUsed(n => n + 1); }).catch((e: Error) => { if (e.name === 'AbortError') return; if (used) onSound?.(false); setNote(e.name === 'NotAllowedError' ? 'Tap the button to hear the sentence.' : 'The sound did not load. Check your internet, then tap the button again.'); });
   };
   useEffect(() => { const a = audio.current, t = setTimeout(() => play(1), 700); return () => { clearTimeout(t); a?.pause(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className="gm-player"><audio ref={audio} src={`/grammar/audio/${clip}.mp3`} preload="auto" onPlaying={() => setOn(true)} onPause={() => setOn(false)} onEnded={() => { setOn(false); onSound?.(false); }} />
+  return <div className="gm-player"><audio ref={audio} src={`/${folder}/audio/${clip}.mp3`} preload="auto" onPlaying={() => setOn(true)} onPause={() => setOn(false)} onEnded={() => { setOn(false); onSound?.(false); }} />
     <span className={`gm-bars ${on ? 'on' : ''}`} aria-hidden="true">{Array.from({ length: 13 }, (_, i) => <i key={i} style={{ '--i': (i * 5) % 7 } as React.CSSProperties} />)}</span>
     <div className="gm-row"><button type="button" className="gm-soft" disabled={on || left < 1} onClick={() => play(1)}>{used ? 'Hear it again' : 'Hear it'}</button>{!plays && <button type="button" className="gm-soft" disabled={on} onClick={() => play(0.7)}>Slowly</button>}</div>
     <p className="gm-small gm-hint" role="status">{note || (plays ? (left > 0 ? `You can hear it ${left} more ${left === 1 ? 'time' : 'times'}.` : 'No more plays. Trust your ear.') : '')}</p></div>;

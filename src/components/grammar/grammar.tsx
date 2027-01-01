@@ -13,8 +13,8 @@ interface Props { uid: string; /** Best score of each lesson, 0 to 90. */ best: 
 /** Mistakes to bring back, and the lessons that went wrong in the starting check. */
 interface Train { wrong: Wrong; weak?: string[] }
 const HERO = [['small', 'adjective'], ['steps', 'noun'], ['quickly', 'adverb'], ['build', 'verb'], ['strong', 'adjective'], ['sentences', 'noun']];
-const Stars = ({ n }: { n: number }) => <span className="gm-stars" role="img" aria-label={`${n} of 3 stars`}>{[0, 1, 2].map(i => <svg key={i} viewBox="0 0 24 24" className={i < n ? 'on' : ''} style={{ animationDelay: `${i * 180}ms` }}><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}</span>;
-const Confetti = ({ n }: { n: number }) => <div className="gm-confetti" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 53) % 400}ms`, '--turn': `${(i * 97) % 720}deg`, '--side': `${((i * 41) % 120) - 60}px` } as React.CSSProperties} />)}</div>;
+export const Stars = ({ n }: { n: number }) => <span className="gm-stars" role="img" aria-label={`${n} of 3 stars`}>{[0, 1, 2].map(i => <svg key={i} viewBox="0 0 24 24" className={i < n ? 'on' : ''} style={{ animationDelay: `${i * 180}ms` }}><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3l-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}</span>;
+export const Confetti = ({ n }: { n: number }) => <div className="gm-confetti" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 53) % 400}ms`, '--turn': `${(i * 97) % 720}deg`, '--side': `${((i * 41) % 120) - 60}px` } as React.CSSProperties} />)}</div>;
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -53,7 +53,7 @@ function Map({ best, train, ready }: { best: Best; train: Train; ready: number }
 }
 
 const cleared = (best: Best, lesson: string, level: LevelId) => (best[`${lesson}-${level}`] ?? 0) >= CLEAR;
-const Flame = () => <svg viewBox="0 0 24 24" className="gm-flame" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2.200 3.500C12 8.500 12.500 5 12 2z" /></svg>;
+export const Flame = () => <svg viewBox="0 0 24 24" className="gm-flame" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2.200 3.500C12 8.500 12.500 5 12 2z" /></svg>;
 /** On the map: which levels are cleared. */
 const Pips = ({ id, best }: { id: string; best: Best }) => { const won = LEVELS.filter(v => cleared(best, id, v.id)); return <span className="gm-pips" role="img" aria-label={`${won.length} of 4 levels cleared`}>{LEVELS.map(v => <i key={v.id} className={won.includes(v) ? v.id : ''} />)}{cleared(best, id, 'hell') && <Flame />}</span>; };
 const LISTEN = { id: 'listen', title: 'Listen and Build' }, HEAR_LINE = { easy: 'Hear it as often as you like', medium: '2 words do not belong', hard: 'Hear it 3 times', hell: '3 hearts, hear it 2 times' };
@@ -69,11 +69,11 @@ function Fuse({ stop, item, hold, secs = answerSeconds(item), onEnd }: { stop: b
   const wait = Math.ceil(left / 1000) - secs, reading = wait > 0;
   return <><div className={`gm-fuse ${reading || hold ? 'wait' : left < 10000 ? 'low' : ''}`}><div><i style={{ width: `${Math.min(100, left / secs / 10)}%` }} /></div><b role="timer">{Math.min(secs, Math.ceil(left / 1000))}</b></div><p className="gm-read">{stop ? 'The clock has stopped.' : hold ? 'Listen. The clock waits for the sound.' : reading ? <>{item.k === 'hear' ? 'Look at the words.' : 'Read first.'} The clock starts in <b>{wait}</b></> : 'The clock is running.'}</p></>;
 }
-const HEARTS = 3, FALL = { easy: 9, medium: 8, hard: 7.5, hell: 7.5 };
-const Hearts = ({ n }: { n: number }) => <span className="gm-hearts" role="img" aria-label={`${n} of ${HEARTS} hearts left`}>{Array.from({ length: HEARTS }, (_, i) => <svg key={i} viewBox="0 0 24 24" className={i < n ? '' : 'lost'} aria-hidden="true"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.700 4.700 0 0 1 9.500-1.500 4.700 4.700 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" />{i >= n && <path className="crack" d="M12 7l-2 4 4 2-2 4" />}</svg>)}</span>;
+export const HEARTS = 3, FALL = { easy: 9, medium: 8, hard: 7.5, hell: 7.5 };
+export const Hearts = ({ n }: { n: number }) => <span className="gm-hearts" role="img" aria-label={`${n} of ${HEARTS} hearts left`}>{Array.from({ length: HEARTS }, (_, i) => <svg key={i} viewBox="0 0 24 24" className={i < n ? '' : 'lost'} aria-hidden="true"><path d="M12 20.500C5 15.500 2.500 12 2.500 8.500a4.700 4.700 0 0 1 9.500-1.500 4.700 4.700 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z" />{i >= n && <path className="crack" d="M12 7l-2 4 4 2-2 4" />}</svg>)}</span>;
 
 /** The answer after a question. The space is always there, so it does not push the page. */
-function Foot({ over, right, late, n, why, next, onNext }: { over: boolean; right: boolean; late: boolean; n: number; why: string; next: string; onNext: () => void }) {
+export function Foot({ over, right, late, n, why, next, onNext }: { over: boolean; right: boolean; late: boolean; n: number; why: string; next: string; onNext: () => void }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (over) { go.current?.focus({ preventScroll: true }); go.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, [over]);
   return <div className={`gm-foot ${over ? (right ? 'yes' : 'no') : ''}`} role="status">{over && <><svg viewBox="0 0 24 24" aria-hidden="true"><path d={right ? 'M5 13l5 5L19 7' : 'M6 6l12 12M18 6L6 18'} /></svg><p><b>{right ? ['Yes!', 'Correct!', 'You got it!'][n % 3] : late ? 'Time is up.' : 'Not this time.'}</b>{why}</p><button className="gm-go" ref={go} onClick={onNext}>{next}</button></>}</div>;
