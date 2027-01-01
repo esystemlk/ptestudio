@@ -7,7 +7,7 @@ import { answerText, askedText, rightText, type FullExam, type FullMeta, type Re
 import { findTask, sections } from '@/lib/tasks';
 import { FeedbackPanel, Words } from '../practice/feedback';
 import { useStudio } from '../studio';
-import { Icon } from '../ui';
+import { Icon, Says } from '../ui';
 
 /** The same groups the smartlabs.lk report uses. */
 const PROFILE: Record<string, string[]> = {
@@ -48,6 +48,7 @@ export function Report({ exam, meta, busy, problem, onRemark }: { exam: FullExam
 
   return <div className="page mock-report"><Link className="back-button" href="/mocks"><Icon name="back" />Mock tests</Link>{problem}
     <div className="page-heading"><div><h1>Your mock test report</h1><p>PTE Academic · Mock 0{exam.mock} · {rows.length} answers marked</p></div><div className="right-actions"><button className="button secondary small" onClick={() => print()}>Print</button><button className="button small" onClick={() => void copy()}>Copy link for my lecturer</button></div></div>
+    <Says pic="pip/finished" title="You finished the whole test.">Take a break first.{focus[0] && ` Then practise ${focus[0].label}. It needs the most work.`}</Says>
     <div className="progress-summary"><section className="panel score-overview"><h3>Overall score</h3><Ring value={results.overall} /><p>{results.overall >= target ? `Target ${target} reached` : `Target ${target} · ${target - results.overall} points to your goal`}</p></section>
       <section className="panel trend-panel"><h3>Work on these three first</h3>{focus.map(t => <div className="focus-row" key={t.type}><div><b>{t.label}</b><small>{Math.round(t.percent)}% of the marks</small></div><Link className="button small secondary" href={`/practice/${findTask(t.type)?.id ?? ''}`}>Practise</Link></div>)}</section></div>
     <SkillCards scores={results} target={target} note="Practice estimate" />

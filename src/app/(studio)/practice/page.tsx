@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Heading, Icon } from '@/components/ui';
+import { Heading, Icon, Pic } from '@/components/ui';
 import { useStudio } from '@/components/studio';
 import { poolsFor } from '@/lib/credits';
 import { sections, tasks } from '@/lib/tasks';
@@ -21,6 +21,6 @@ export default function Practice() {
     </div>
     {list.length ? <div className="task-grid stagger">{list.map(t => <Link className={`task-card ${t.section}`} key={t.id} href={`/practice/${t.id}`}>
       <span className={`skill-icon ${t.section}`}><Icon name={sections.find(s => s.id === t.section)!.icon} /></span><div><h3>{t.name}</h3><p>{sections.find(s => s.id === t.section)!.name}</p></div><span className="task-meta">{locked(t) ? 'Package' : t.ai ? 'AI feedback' : paid ? 'Auto checked' : 'Free'}</span></Link>)}</div>
-      : <div className="panel empty-state"><h3>No matching question types</h3><p>Try a different name or choose All skills.</p></div>}
+      : <div className="panel empty-state"><Pic name="pip/empty" /><h3>No matching question types</h3><p>Try a different name or choose All skills.</p></div>}
   </div>;
 }

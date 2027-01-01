@@ -22,7 +22,7 @@ export default function Settings() {
   return <div className="page"><Heading title="Make this space your own." text="A few small preferences for a more comfortable study session." />
     <div className="settings-grid">
       <section className="panel settings-card">
-        <div className="profileActions"><button data-portrait aria-label="Change your character" onClick={() => open('Choose your character', <Characters />)}><Portrait n={pte.avatar ?? 0} /></button><div><b>Choose from 120 characters</b><br /><button className="text-button" onClick={() => open('Update your study plan', <Onboarding />)}>Update study plan</button></div></div>
+        <div className="profileActions"><button data-portrait aria-label="Change your character" onClick={() => open('Choose your character', <Characters />)}><Portrait n={pte.avatar ?? 0} /></button><div><b>Choose from 132 characters</b><br /><button className="text-button" onClick={() => open('Update your study plan', <Onboarding />)}>Update study plan</button></div></div>
         {pte.weak && <p>Focus · {sections.find(s => s.id === pte.weak)?.name}</p>}
         {/* key: refill the form when the study plan dialog changes these values */}
         <form onSubmit={submit} key={[name, target, exam, pte.goal].join()}>

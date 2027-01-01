@@ -5,16 +5,16 @@ import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { MAIN_SITE } from '@/lib/api';
-import { creatures, looks } from '@/lib/art';
+import { creatures, DRAWN, faces, looks } from '@/lib/art';
 import { badges, dayKey, level } from '@/lib/progress';
 import { adminItem, extraItems, navItems, sections, taskKinds, tasks } from '@/lib/tasks';
 import { useStudio } from './studio';
-import { Award, Bird, Icon, Portrait } from './ui';
+import { Award, Bird, Icon, Pic, Portrait } from './ui';
 
 export function Achievements() {
   const { pte } = useStudio(), list = badges(pte, taskKinds);
   return <>
-    <div className="level"><Award n={6} /> Level {level(pte)} · {pte.xp ?? 0} XP</div>
+    <Pic name="pip/level" /><div className="level"><Award n={6} /> Level {level(pte)} · {pte.xp ?? 0} XP</div>
     <p>Earn 10 XP per new question each day and 20 extra for each daily mission. Every 100 XP earns a level.</p>
     <p><b>{list.filter(b => b.won).length} of {list.length} badges earned.</b> Tap a badge to start its task.</p>
     {list.map(b => (
@@ -23,14 +23,15 @@ export function Achievements() {
   </>;
 }
 
+const NEW = looks.length, ORDER = [-1, NEW, ...looks.keys()];
 export function Characters() {
   const { pte, save, close, toast } = useStudio();
   const [look, setLook] = useState(-1);
   return <>
-    <p>120 characters. Pick one to save it to your account.</p>
-    <div className="looks">{['All', ...looks].map((name, i) => <button key={name} aria-pressed={look === i - 1} onClick={() => setLook(i - 1)}>{name}</button>)}</div>
-    <div className="portraits">{Array.from({ length: 120 }, (_, i) => (look < 0 || Math.floor(i / 20) === look) && (
-      <button key={i} aria-label={`${looks[Math.floor(i / 20)]} ${creatures[i % 20]}`} aria-pressed={i === (pte.avatar ?? 0)}
+    <p>{DRAWN + faces.length} characters. Pick one to save it to your account.</p>
+    <div className="looks">{['All', 'New', ...looks].map((name, i) => <button key={name} aria-pressed={look === ORDER[i]} onClick={() => setLook(ORDER[i])}>{name}</button>)}</div>
+    <div className="portraits">{[...faces.map((_, i) => DRAWN + i), ...Array(DRAWN).keys()].map(i => (look < 0 || (i >= DRAWN ? NEW : Math.floor(i / 20)) === look) && (
+      <button key={i} aria-label={faces[i - DRAWN] ?? `${looks[Math.floor(i / 20)]} ${creatures[i % 20]}`} aria-pressed={i === (pte.avatar ?? 0)}
         onClick={async () => { if (await save({}, { avatar: i })) { close(); toast('Your character is saved.'); } }}><Portrait n={i} /></button>
     ))}</div>
   </>;

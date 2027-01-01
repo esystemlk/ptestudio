@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { isPrediction, label, useQuestions } from '@/lib/questions';
 import { sections, type Task } from '@/lib/tasks';
 import { useStudio } from '../studio';
-import { Icon } from '../ui';
+import { Icon, Pic } from '../ui';
 
 const SIZE = 10;
 export const questionHref = (t: Task, id: string) => `/practice/${t.id}/${encodeURIComponent(id)}`;
@@ -41,7 +41,7 @@ export function Bank({ task }: { task: Task }) {
             <Link className="question-name" href={questionHref(task, r.q.id)}><strong>{r.name}</strong><small>#{String(r.n).padStart(3, '0')}{isPrediction(r.q) ? ` · ${r.q.title?.startsWith('Prediction') && r.q.title !== r.name ? r.q.title : 'Prediction'}` : ''}{r.score !== undefined ? ` · Practised, ${r.score}/90` : ''}</small></Link>
             <span className={`status-pill ${r.score !== undefined ? 'done' : ''}`}>{r.score !== undefined ? 'Practised' : 'Not tried'}</span><span className="question-score muted">{r.score !== undefined ? `${r.score}/90` : '—'}</span>
             <Link className="button small secondary" href={questionHref(task, r.q.id)} aria-label={`Practise ${r.name}`}>Practise</Link></div>; })}
-          {!rows.length && <div className="empty-state"><h3>No questions here yet</h3><p>Save a question using its bookmark, or try another filter.</p></div>}
+          {!rows.length && <div className="empty-state"><Pic name="pip/empty" /><h3>No questions here yet</h3><p>Save a question using its bookmark, or try another filter.</p></div>}
           <div className="list-footer"><span>{rows.length ? `${start + 1}–${Math.min(start + SIZE, rows.length)} of ${rows.length}` : '0'} questions</span>
             {pages > 1 && <nav className="pagination" aria-label="Question pages">{Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - now) < 2).map(p => <button key={p} className={p === now ? 'active' : ''} aria-label={`Page ${p}`} aria-current={p === now ? 'page' : undefined} onClick={() => setPage(p)}>{p}</button>)}</nav>}</div></>}
     </div>

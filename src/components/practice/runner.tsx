@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, ApiError } from '@/lib/api';
+import { coachOf } from '@/lib/art';
 import * as feedback from '@/lib/feedback';
 import { poolsFor } from '@/lib/credits';
 import { recordAttempt } from '@/lib/history';
@@ -137,7 +138,7 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
   };
   const again = () => { setAttempt(a => a + 1); setDone(null); setKeep(null); setMark(null); setAnswer(null); setProblem(null); setSeconds(0); if (dictation) setText(''); };
 
-  const section = sections.find(s => s.id === task.section)!, graded = !!done;
+  const section = sections.find(s => s.id === task.section)!, graded = !!done, who = coachOf(task.id);
   const pools = poolsFor(credits, task), left = pools.reduce((t, c) => t + c.paid, 0);
   const image = q.imageUrl || (q.svg ? `data:image/svg+xml,${encodeURIComponent(q.svg)}` : '');
 
@@ -163,10 +164,10 @@ function One({ task, q, n, next, back }: { task: Task; q: Question; n: number; n
         <div ref={region} aria-live="polite">
           {busy && <p className="notice" role="status">{mic ? 'Saving your answer and checking it.' : 'Checking your answer.'} This can take up to a minute. Please keep this page open.</p>}
           {problem && <div className="notice problem" role="alert"><span>{problem.text}</span>{problem.credits && <Link className="button small" href="/credits">See credits</Link>}</div>}
-          {done?.kind === 'ai' && <FeedbackPanel f={done.f} />}
-          {done?.kind === 'auto' && <Panel good={done.mark.got === done.mark.of} title={done.mark.got === done.mark.of ? 'All correct!' : done.mark.got ? 'Good try. Look at the marked answers.' : 'Not this time. Look at the marked answers.'} score={`${done.mark.got}/${done.mark.of}`} />}
+          {done?.kind === 'ai' && <FeedbackPanel f={done.f} who={who} />}
+          {done?.kind === 'auto' && <Panel who={who} good={done.mark.got === done.mark.of} title={done.mark.got === done.mark.of ? 'All correct!' : done.mark.got ? 'Good try. Look at the marked answers.' : 'Not this time. Look at the marked answers.'} score={`${done.mark.got}/${done.mark.of}`} />}
           {done?.kind === 'auto' && done.mark.got < done.mark.of && (task.id === 'rw-fill-in-the-blanks' || task.id === 'fill-in-the-blanks') && <p className="note-text">Grammar can fix this. <Link href="/grammar">Play an 8-minute grammar lesson</Link>.</p>}
-          {done?.kind === 'words' && <Panel good={done.r.accuracy >= 90} title={done.r.accuracy === 100 ? 'Every word is right!' : 'Look at the marked words.'} score={`${done.r.correctWords}/${done.r.totalWords}`}><Words list={done.r.analysis} /></Panel>}
+          {done?.kind === 'words' && <Panel who={who} good={done.r.accuracy >= 90} title={done.r.accuracy === 100 ? 'Every word is right!' : 'Look at the marked words.'} score={`${done.r.correctWords}/${done.r.totalWords}`}><Words list={done.r.analysis} /></Panel>}
           {done?.kind === 'peek' && <Panel good={false} title="Here is the answer. Try it yourself next time.">{dictation && <p className="note-text">{q.text}</p>}</Panel>}
           {graded && audio && !dictation && <details className="script"><summary>What the recording says</summary><p>{script(task, q)}{task.id === 'select-missing-word' ? ` ${q.correctAnswer}.` : ''}</p></details>}
           {keep && <LeoCard key={`leo${keep.data.answer}${attempt}`} data={keep.data} />}

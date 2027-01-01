@@ -6,8 +6,9 @@ import { Achievements, Courses, PickSession } from '@/components/dialogs';
 import { LeoHome } from '@/components/leo';
 import { PushCard } from '@/components/push';
 import { useStudio } from '@/components/studio';
-import { Award, Bird, Icon } from '@/components/ui';
+import { Award, Bird, Icon, Pic } from '@/components/ui';
 import { api } from '@/lib/api';
+import { team } from '@/lib/art';
 import { countDone, currentStreak, dayKey, level, missions } from '@/lib/progress';
 import { sections, tasks } from '@/lib/tasks';
 
@@ -63,11 +64,15 @@ export default function Overview() {
     <LeoHome />
     <div className="hello"><h2>Practise by skill</h2><Link className="text-button" href="/practice">All {tasks.length} tasks →</Link></div>
     <div className="shelves">{sections.map((s, n) => <button key={s.id} onClick={() => open(`${s.name} practice`, <SkillTasks id={s.id} />)}><Bird n={n} /><b>{s.name} <i>↗</i></b><span>{tasks.filter(t => t.section === s.id).length} task types</span></button>)}</div>
+    <div className="hello"><h2>Train a skill</h2><small>Meet the team</small></div>
+    <div className="team">{team.map(([who, skill, id]) => <Link key={who} className={who} href={`/practice/${id}`}><Pic name={`team/${who}-hello`} /><b>{skill}</b><span>{tasks.find(t => t.id === id)!.name}</span></Link>)}
+      <Link className="daily" href="/plan"><Pic name="pip/plan" /><b>Today’s plan</b><span>Pip picks for you</span></Link></div>
     <div className="lower">
       <section><div className="hello"><h2>Daily missions</h2><small>+20 XP each</small></div>
         {missions.map(m => { const n = Math.min(m.goal, countDone(pte, m.id, today)); return <Link className="mission" key={m.id} href={`/practice/${m.id}`}><Award n={m.art} /><b>{m.title}</b><progress max={m.goal} value={n} aria-label={`${m.title} progress`} />{n}/{m.goal}</Link>; })}</section>
       <section><div className="hello"><h2><Award n={0} /> {currentStreak(pte)} day streak</h2><button className="text-button" onClick={awards}>Badges ↗</button></div>
         <div className="week">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, n) => <div key={n} className={n === offset ? 'now' : ''}>{d}<span>{pte.days?.[dayKey(n - offset)] ? <Award n={0} /> : n === offset ? <Award n={6} /> : Number(dayKey(n - offset).slice(8))}</span></div>)}</div>
+        {!!pte.days?.[today]?.length && <div className="says"><Pic name="pip/streak" /><b>Today is done. Your streak is safe.</b></div>}
         <button className="badges" onClick={awards}>{[1, 2, 3, 4, 5].map(n => <Award key={n} n={n} />)}<b>View all</b></button></section>
     </div>
     <div className="quick"><Link className="button secondary" href="/practice/write-essay"><Icon name="pen" /> Essays</Link><Link className="button secondary" href="/mocks"><Icon name="mock" /> Full mock</Link><button className="button secondary" onClick={() => open('Choose a PTE course', <Courses />)}>View course fees</button></div>

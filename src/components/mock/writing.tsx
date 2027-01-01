@@ -6,7 +6,7 @@ import { api, ApiError } from '@/lib/api';
 import { clock, HOW } from '@/lib/mock';
 import { beep, SILENCE } from '../practice/audio';
 import { useStudio } from '../studio';
-import { Heading, Icon, Loading } from '../ui';
+import { Heading, Icon, Loading, Says } from '../ui';
 import { RunHeader, Written } from './parts';
 import { Bar, Marking, Ring } from './report';
 
@@ -113,6 +113,7 @@ export function WritingMock({ id }: { id: string }) {
   if (state === 'report' && attempt?.overall) {
     const { overall, taskScores = [] } = attempt;
     return <div className="page mock-report">{back}{problem}<Heading title="Your writing mock report" text={attempt.mockTitle} />
+      <Says pic="pip/finished" title="You finished the test.">Take a break, then open each answer below to see its feedback.</Says>
       <div className="progress-summary"><section className="panel score-overview"><h3>Writing score</h3><Ring value={overall.band} /><p>{overall.label}</p></section>
         <section className="panel trend-panel"><h3>By question type</h3><div className="score-rows">{Object.keys(NAMES).map(t => { const mine = taskScores.filter(s => s.taskType === t && !s.scoreFailed), v = mine.reduce((n, s) => n + s.percent, 0) / (mine.length || 1); return <Bar key={t} name={NAMES[t]} value={v}>{mine.length ? `${Math.round(v)}%` : '–'}</Bar>; })}</div></section></div>
       {overall.partial && <div className="notice"><Icon name="help" />Some answers could not be marked. Your score uses the {overall.scoredTasks} of {overall.totalTasks} that were.</div>}

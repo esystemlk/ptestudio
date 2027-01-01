@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { questionHref, useSaved } from '@/components/practice/bank';
 import { ShareButton, sharedUrl } from '@/components/practice/keep';
 import { useStudio } from '@/components/studio';
-import { Heading, Icon } from '@/components/ui';
+import { Heading, Icon, Pic } from '@/components/ui';
 import { api, apiFile, studioApi } from '@/lib/api';
 import { label, useQuestions } from '@/lib/questions';
 import { KEEP_DAYS, type SavedRow } from '@/lib/saved';
@@ -12,7 +12,7 @@ import { findTask, type Task } from '@/lib/tasks';
 
 const tabs = [['results', 'Saved results'], ['saved', 'Saved questions'], ['recordings', 'My recordings']] as const;
 const day = (v: number | string) => new Date(v).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-const Empty = ({ icon, title, text }: { icon: 'bookmark' | 'mic'; title: string; text: string }) => <div className="empty-state"><span className="skill-icon writing"><Icon name={icon} /></span><h3>{title}</h3><p>{text}</p><Link className="button" href="/practice">Browse practice</Link></div>;
+const Empty = ({ title, text }: { title: string; text: string }) => <div className="empty-state"><Pic name="pip/empty" /><h3>{title}</h3><p>{text}</p><Link className="button" href="/practice">Browse practice</Link></div>;
 const Problem = ({ text, again }: { text: string; again: () => void }) => <div className="notice problem" role="alert"><span>{text}</span><button className="button small" onClick={again}>Try again</button></div>;
 
 /** Asks first, then deletes for good. */
@@ -27,7 +27,7 @@ function Results() {
   useEffect(load, [load]);
   if (error) return <Problem text={error} again={load} />;
   if (!list) return <p className="empty-state" role="status">Loading your saved results…</p>;
-  if (!list.length) return <Empty icon="bookmark" title="No saved results." text={`After you check an answer, press “Save for ${KEEP_DAYS} days”. You can then share it with a lecturer.`} />;
+  if (!list.length) return <Empty title="No saved results." text={`After you check an answer, press “Save for ${KEEP_DAYS} days”. You can then share it with a lecturer.`} />;
   return <>{list.map(r => { const left = Math.ceil((r.expiresAt - Date.now()) / 864e5); return <div className="resource-row wrap" key={r.id}><span className={`skill-icon ${findTask(r.task)?.section ?? 'writing'}`}><Icon name="bookmark" /></span><div><h3>{r.title} · {r.score}</h3><p>{day(r.createdAt)} · deleted in {left} day{left === 1 ? '' : 's'}</p></div>
     <div className="row-actions"><a className="button secondary small" href={sharedUrl(r.id)} target="_blank" rel="noreferrer">Open</a><ShareButton id={r.id} title={r.title} /><button className="icon-button" aria-label={`Delete ${r.title}`} onClick={() => ask('The shared link stops working too.', () => studioApi(`/api/saved/${r.id}`, undefined, 'DELETE'), () => setList(l => l!.filter(x => x.id !== r.id)))}><Icon name="close" /></button></div></div>; })}</>;
 }
@@ -38,7 +38,7 @@ function SavedQuestion({ task, id }: { task: Task; id: string }) {
 }
 function Questions() {
   const { pte } = useStudio(), rows = (pte.saved ?? []).map(k => ({ k, task: findTask(k.split(':')[0]), id: k.slice(k.indexOf(':') + 1) })).filter(r => r.task);
-  return rows.length ? <>{rows.map(r => <SavedQuestion key={r.k} task={r.task!} id={r.id} />)}</> : <Empty icon="bookmark" title="Your future practice, saved." text="Tap the bookmark beside any question. It will be waiting right here." />;
+  return rows.length ? <>{rows.map(r => <SavedQuestion key={r.k} task={r.task!} id={r.id} />)}</> : <Empty title="Your future practice, saved." text="Tap the bookmark beside any question. It will be waiting right here." />;
 }
 
 interface Recording { id: string; title: string; questionLabel?: string; createdAt: number | string; score?: number }
@@ -54,7 +54,7 @@ function Recordings() {
   const listen = async (id: string) => { setBusy(id); try { const url = URL.createObjectURL(await apiFile(`/api/speaking-recordings/${id}`)); setUrls(u => ({ ...u, [id]: url })); } catch (e) { toast((e as Error).message); } finally { setBusy(''); } };
   if (error && !list) return <Problem text={error} again={() => void load()} />;
   if (!list) return <p className="empty-state" role="status">Loading your recordings…</p>;
-  if (!list.length) return <Empty icon="mic" title="No recordings here." text="Speaking answers you record on smartlabs.lk or in the mobile app appear here. Studio answers are kept only if you save the result." />;
+  if (!list.length) return <Empty title="No recordings here." text="Speaking answers you record on smartlabs.lk or in the mobile app appear here. Studio answers are kept only if you save the result." />;
   return <>{list.map(r => <div className="recording-item" key={r.id}><div className="row-between"><div><strong>{r.title}</strong><small>{[r.questionLabel, day(r.createdAt), typeof r.score === 'number' && `Score ${Math.round(r.score)}`].filter(Boolean).join(' · ')}</small></div>
     <div className="row-actions">{!urls[r.id] && <button className="button secondary small" disabled={busy === r.id} onClick={() => void listen(r.id)}>{busy === r.id ? 'Opening…' : 'Listen'}</button>}<button className="icon-button" aria-label={`Delete ${r.title}`} onClick={() => ask('This recording is also removed from smartlabs.lk and the mobile app.', () => api(`/api/speaking-recordings/${r.id}`, undefined, 'DELETE'), () => setList(l => l!.filter(x => x.id !== r.id)))}><Icon name="close" /></button></div></div>{urls[r.id] && <audio controls autoPlay src={urls[r.id]} aria-label={r.title} />}</div>)}
     {error && <Problem text={error} again={() => void load(next ?? undefined)} />}{next && !error && <div className="empty-state"><button className="button secondary" disabled={busy === 'more'} onClick={() => void load(next)}>{busy === 'more' ? 'Loading…' : 'Show older recordings'}</button></div>}</>;
