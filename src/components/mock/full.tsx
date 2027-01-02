@@ -10,7 +10,7 @@ import { closeTone, startTone, wakeTone } from '@/lib/start-tone';
 import { beep, SILENCE } from '../practice/audio';
 import { useStudio } from '../studio';
 import { Loading } from '../ui';
-import { ExamScreen, Grading, type Stage } from './exam/exam';
+import { AdminStart, ExamScreen, Grading, StaffFill, type Stage } from './exam/exam';
 import { Ask, Ic, Layer } from './exam/parts';
 import { StartScreens } from './exam/start';
 import { useMic } from './mic';
@@ -174,6 +174,16 @@ export function FullMock({ no }: { no: string }) {
     return () => { on = false; clearInterval(t); };
   }, [id, running, apply, get, post]);
 
+  /** Admin test: fill this answer, or all empty ones, without waiting for any timer. Before the test it also starts it. */
+  const fill = async (all: boolean) => {
+    if (moving.current) return;
+    moving.current = true; setBusy(true); setError(''); audio.current?.pause();
+    try {
+      await stop();
+      const ex = ref.current?.question ? ref.current : await post({ action: 'start', mock: no });
+      apply(await post({ action: 'autofill', attemptId: ex.id, index: ex.current, all }));
+    } catch (e) { setError((e as Error).message); } finally { moving.current = false; setBusy(false); }
+  };
   const change = (v: Answer) => { draft.current = v; dirty.current = true; setAnswer(v); setSaved(false); };
   const leave = async () => {
     const ex = ref.current!, talk = spoken(ex.question?.type); leaving.current = moving.current = true; setBusy(true); audio.current?.pause();
@@ -200,13 +210,14 @@ export function FullMock({ no }: { no: string }) {
     const q = exam.question, spec = meta.tasks.find(t => t.type === q.type)!;
     return <ExamScreen key={exam.current} {...{ title, answer, stage, busy, problem }} tasks={meta.tasks} parts={meta.parts} current={exam.current} total={exam.total} q={{ ...q, played: q.played || started.current }} onChange={change} audio={audio.current} stream={mic.stream.current}
       left={{ part: exam.partEndsAt - now, question: exam.questionEndsAt - now, look: exam.questionStartedAt + (spec.look ?? 0) * 1000 - now, prepare: (q.responseStartsAt || exam.questionStartedAt + spec.prepare * 1000) - now }}
-      onNext={() => void advance()} onExit={() => void leave()} onPlay={() => void playPrompt()} onContinue={() => void respond()} onMic={() => { setError(''); recorded.current = false; }} />;
+      onNext={() => void advance()} onExit={() => void leave()} onPlay={() => void playPrompt()} onContinue={() => void respond()} onMic={() => { setError(''); recorded.current = false; }} extra={meta.admin && <StaffFill busy={busy} onNext={() => void fill(false)} onAll={() => void fill(true)} />} />;
   }
 
   const last = meta.history.find(h => h.id === meta.attemptId && h.status !== 'scored'), none = !meta.credits.unlimited && meta.credits.remaining < 1, left = `${meta.credits.remaining} mock credit${meta.credits.remaining === 1 ? '' : 's'}`;
-  const first = <div className="tip" style={{ marginTop: 24 }}><Ic n={last ? 'save' : 'info'} /><div>{last ? <><h3>{last.status === 'submitted' ? 'Your last test is being marked' : 'You have a test in progress'}</h3>{last.status === 'submitted' ? 'Your results open when they are ready.' : 'Your answers are saved. Continuing uses no extra credit. The timer kept running.'}<br /><button className="txtbtn" disabled={busy} onClick={() => (last.status === 'submitted' ? void get(last.id).then(apply, e => setError(e.message)) : void begin())}>{busy ? 'Opening…' : last.status === 'submitted' ? 'See my marking' : 'Continue my test'}</button>
+  const first = <><div className="tip" style={{ marginTop: 24 }}><Ic n={last ? 'save' : 'info'} /><div>{last ? <><h3>{last.status === 'submitted' ? 'Your last test is being marked' : 'You have a test in progress'}</h3>{last.status === 'submitted' ? 'Your results open when they are ready.' : 'Your answers are saved. Continuing uses no extra credit. The timer kept running.'}<br /><button className="txtbtn" disabled={busy} onClick={() => (last.status === 'submitted' ? void get(last.id).then(apply, e => setError(e.message)) : void begin())}>{busy ? 'Opening…' : last.status === 'submitted' ? 'See my marking' : 'Continue my test'}</button>
     {last.status === 'in_progress' && !none && meta.aiReady && <> · <button className="txtbtn" disabled={busy} onClick={() => setAskRestart(true)}>Start again{meta.credits.unlimited ? '' : ' (1 credit)'}</button></>}</>
-    : !meta.aiReady ? <><h3>AI marking is not available right now</h3>Please come back later. No credit is used.</> : none ? <><h3>You need 1 mock credit</h3>You can look at the steps, but you cannot start yet.<br /><Link className="txtbtn" href="/credits">Get a mock credit</Link></> : <><h3>{meta.credits.unlimited ? 'Your plan covers this test' : `You have ${left}`}</h3>{meta.credits.unlimited ? 'AI marking is included.' : 'Starting uses 1 mock credit. AI marking is included.'}</>}</div></div>;
+    : !meta.aiReady ? <><h3>AI marking is not available right now</h3>Please come back later. No credit is used.</> : none ? <><h3>You need 1 mock credit</h3>You can look at the steps, but you cannot start yet.<br /><Link className="txtbtn" href="/credits">Get a mock credit</Link></> : <><h3>{meta.credits.unlimited ? 'Your plan covers this test' : `You have ${left}`}</h3>{meta.credits.unlimited ? 'AI marking is included.' : 'Starting uses 1 mock credit. AI marking is included.'}</>}</div></div>
+    {meta.admin && last?.status !== 'submitted' && meta.aiReady && !none && <AdminStart busy={busy} onAll={() => void fill(true)} onStart={() => void begin()} />}</>;
   return <><StartScreens {...{ title, first, busy, problem }} tasks={meta.tasks} parts={meta.parts} canStart={!!last || (meta.aiReady && !none)} credit={last ? 'This opens your unfinished test. No extra credit is used.' : meta.credits.unlimited ? 'Your plan covers this test.' : 'The test uses 1 mock credit when the timer starts.'} onExit={() => router.push('/mocks')} onStart={() => void begin()} />
     {askRestart && last && <Layer cls="only"><Ask icon="info" title="Start again from question 1?" no="Keep my test" yes="Yes, start again" onNo={() => setAskRestart(false)} onYes={() => { setAskRestart(false); void begin(last.id); }}>Your unfinished test will close and you cannot go back to it. {meta.credits.unlimited ? '' : `This uses 1 of your ${left}. `}The timer starts now.</Ask></Layer>}</>;
 }

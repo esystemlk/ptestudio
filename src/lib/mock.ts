@@ -3,7 +3,7 @@ export type Answer = string | string[] | number[];
 export interface MockTask { type: string; label: string; count: number; prepare: number; respond: number; part: number; /** seconds before the recording plays */ look?: number }
 export interface Scores { overall: number; listening: number; reading: number; speaking: number; writing: number }
 export interface FullPast { id: string; status: 'in_progress' | 'submitted' | 'scored'; createdAt: number; results: Scores | null }
-export interface FullMeta { credits: { unlimited: boolean; remaining: number }; aiReady: boolean; attemptId: string | null; tasks: MockTask[]; total: number; parts: { label: string; seconds: number }[]; history: FullPast[] }
+export interface FullMeta { credits: { unlimited: boolean; remaining: number }; aiReady: boolean; admin?: boolean; attemptId: string | null; tasks: MockTask[]; total: number; parts: { label: string; seconds: number }[]; history: FullPast[] }
 export interface FullQuestion {
   type: string; part: number; audioUrl: string; imageUrl: string; text?: string | string[]; question?: string; options?: string[]; summaries?: { id: string; text: string }[];
   blanks?: { id: string; options: string[] }[]; wordBank?: string[]; paragraphs?: { id: string; text: string }[]; answer: Answer; played: boolean; responseStartsAt: number;
