@@ -16,7 +16,7 @@ function Results() {
   const { data, error, load } = useDesk<List>('results'), [q, setQ] = useState(''), [mock, setMock] = useState('');
   if (!data) return <Wait error={error} load={load} />;
   const list = data.list.filter(m => (!mock || m.mock === mock) && has(m.name, q));
-  return <><div className="view-toolbar"><div className="segmented" role="group" aria-label="Mock test">{[['', 'All'], ['1', 'Mock 1'], ['2', 'Mock 2']].map(([id, name]) => <button key={id} className={mock === id ? 'active' : ''} aria-pressed={mock === id} onClick={() => setMock(id)}>{name}</button>)}</div><Find label="Search by name…" value={q} onChange={setQ} /></div>
+  return <><div className="view-toolbar"><div className="segmented" role="group" aria-label="Mock test">{[['', 'All'], ['1', 'Mock 1'], ['2', 'Mock 2'], ['3', 'Mock 3']].map(([id, name]) => <button key={id} className={mock === id ? 'active' : ''} aria-pressed={mock === id} onClick={() => setMock(id)}>{name}</button>)}</div><Find label="Search by name…" value={q} onChange={setQ} /></div>
     {list.length ? <div className="panel">{list.map(m => <DoneMock key={m.id} m={m} />)}</div> : <Empty>No finished mock tests here.</Empty>}</>;
 }
 export default function Mocks() {

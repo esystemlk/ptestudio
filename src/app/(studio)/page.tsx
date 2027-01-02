@@ -35,7 +35,7 @@ export default function Overview() {
   // Latest marked full mock, from the same records smartlabs.lk shows.
   useEffect(() => {
     let live = true;
-    Promise.all([1, 2].map(n => api<History>(`/api/full-mock?mock=${n}`))).then(
+    Promise.all([1, 2, 3].map(n => api<History>(`/api/full-mock?mock=${n}`))).then(
       r => { if (live) setScore(r.flatMap(x => x.history).filter(h => h.results?.overall).sort((a, b) => b.createdAt - a.createdAt)[0]?.results?.overall ?? null); },
       () => { if (live) setScore('error'); });
     return () => { live = false; };

@@ -24,5 +24,5 @@ export function useMic() {
   /** The finished recording, or null if nothing was recorded. Safe to call again after a failed upload. */
   const stop = useCallback(async () => { if (rec.current?.state === 'recording') rec.current.stop(); return result.current; }, []);
   const reset = useCallback(() => { result.current = null; }, []);
-  return { recording, volume, connect, start, stop, reset };
+  return { stream, recording, volume, connect, start, stop, reset };
 }

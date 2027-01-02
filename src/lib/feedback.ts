@@ -26,7 +26,7 @@ const MAX: Record<string, number> = { content: 4, form: 2, grammar: 2, vocabular
 /** Summarize Written Text and Summarize Spoken Text. */
 export const summary = (r: any, formMax: number): Feedback => keep({
   score: num(r.total), max: num(r.maxTotal) || 10, title: r.summaryTitle || 'Your summary score', text: r.summaryText,
-  rows: Object.keys(MAX).filter(k => r.scores?.[k] != null).map(k => ({ name: k[0].toUpperCase() + k.slice(1), score: num(r.scores[k]), max: k === 'form' ? formMax : MAX[k], comment: k === 'form' ? list(r.formReasons).join(' ') : undefined })),
+  rows: Object.keys(MAX).filter(k => r.scores?.[k] != null).map(k => ({ name: k[0].toUpperCase() + k.slice(1), score: num(r.scores[k]), max: k === 'form' ? formMax : MAX[k], comment: k === 'form' ? list(r.formReasons ?? [r.formReason]).join(' ') : undefined })),
   lists: [
     { name: 'What you did well', items: list(r.strengths) },
     { name: 'Ideas you missed', items: list(r.missingIdeas ?? r.missingKeyIdeas) },

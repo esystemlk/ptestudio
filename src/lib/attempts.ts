@@ -15,7 +15,7 @@ export function useAttempts(uid: string) {
     setError('');
     const full = async (no: string) => (await api<FullMeta>(`/api/full-mock?mock=${no}`)).history.map((h): Attempt => ({ id: h.id, name: `PTE Academic · Mock 0${no}`, kind: 'Full mock', at: h.createdAt, status: h.status, score: h.results?.overall, results: h.results ?? undefined, href: `/mocks/full/${no}?attempt=${h.id}` }));
     const writing = async () => (await getDocs(query(collection(db, 'mock_attempts'), where('userId', '==', uid)))).docs.map((d): Attempt => { const a = d.data(); return { id: d.id, name: a.mockTitle ?? 'Writing mock', kind: 'Writing mock', at: a.startedAt, status: a.status, score: a.overall?.band, href: `/mocks/writing/${encodeURIComponent(a.mockId)}${a.status === 'scored' ? `?attempt=${d.id}` : ''}` }; });
-    Promise.all([full('1'), full('2'), writing()]).then(all => setList(all.flat().sort((a, b) => b.at - a.at)), () => setError('We couldn’t load your mock tests. Check your connection and try again.'));
+    Promise.all([full('1'), full('2'), full('3'), writing()]).then(all => setList(all.flat().sort((a, b) => b.at - a.at)), () => setError('We couldn’t load your mock tests. Check your connection and try again.'));
   }, [uid]);
   useEffect(reload, [reload]);
   return { list, error, reload };
